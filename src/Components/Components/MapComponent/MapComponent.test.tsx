@@ -2,6 +2,20 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 import MapComponent from './MapComponent';
 
+const previousKey = process.env.REACT_APP_GOOGLE_MAPS_EMBED_KEY;
+
+beforeEach(() => {
+  process.env.REACT_APP_GOOGLE_MAPS_EMBED_KEY = 'test-maps-embed-key';
+});
+
+afterEach(() => {
+  if (previousKey === undefined) {
+    delete process.env.REACT_APP_GOOGLE_MAPS_EMBED_KEY;
+  } else {
+    process.env.REACT_APP_GOOGLE_MAPS_EMBED_KEY = previousKey;
+  }
+});
+
 function mapUrl() {
   return new URL(screen.getByTitle('Google Map').getAttribute('src')!);
 }
@@ -12,6 +26,7 @@ test.each(['New York', 'A+B%20C', '東京', 'Eiffel Tower, Paris'])(
     const url = mapUrl();
     expect(url.origin).toBe('https://www.google.com');
     expect(url.pathname).toBe('/maps/embed/v1/place');
+    expect(url.searchParams.get('key')).toBe('test-maps-embed-key');
     expect(url.searchParams.get('q')).toBe(query);
   }
 );
@@ -62,4 +77,19 @@ test('no location shows an unavailable state without an empty iframe request', (
   render(<MapComponent />);
   expect(screen.queryByTitle('Google Map')).not.toBeInTheDocument();
   expect(screen.getByText('No map available')).toBeInTheDocument();
+});
+
+test.each([undefined, '', '   '])('missing map key does not load an iframe: %s', key => {
+  if (key === undefined) {
+    delete process.env.REACT_APP_GOOGLE_MAPS_EMBED_KEY;
+  } else {
+    process.env.REACT_APP_GOOGLE_MAPS_EMBED_KEY = key;
+  }
+
+  const view = render(<MapComponent query="Paris" />);
+  expect(screen.queryByTitle('Google Map')).not.toBeInTheDocument();
+  expect(screen.getByText('No map available')).toBeInTheDocument();
+
+  view.rerender(<MapComponent lat={51.5} lng={-0.12} />);
+  expect(screen.queryByTitle('Google Map')).not.toBeInTheDocument();
 });

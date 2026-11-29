@@ -12,16 +12,16 @@ const validCoordinates = (lat: unknown, lng: unknown): boolean =>
   typeof lng === 'number' && Number.isFinite(lng) && Math.abs(lng) <= 180;
 
 const MapComponent: React.FC<MapProps> = ({ lat, lng, query }) => {
-  const apiKey = 'AIzaSyAGgVzFnyAu6Na2G2-wu5yAmLDpoptgCJw';
+  const apiKey = process.env.REACT_APP_GOOGLE_MAPS_EMBED_KEY?.trim() || '';
   const search = query?.trim() || '';
   const pair = search.split(',').map(value => value.trim());
   const numericPair = pair.length === 2 && pair.every(value => value !== '' && !Number.isNaN(Number(value)));
   let mapUrl = '';
 
-  if (search && (!numericPair || validCoordinates(Number(pair[0]), Number(pair[1])))) {
+  if (apiKey && search && (!numericPair || validCoordinates(Number(pair[0]), Number(pair[1])))) {
     const params = new URLSearchParams({ key: apiKey, q: search });
     mapUrl = `https://www.google.com/maps/embed/v1/place?${params}`;
-  } else if (!search && validCoordinates(lat, lng)) {
+  } else if (apiKey && !search && validCoordinates(lat, lng)) {
     const params = new URLSearchParams({ key: apiKey, center: `${lat},${lng}`, zoom: '12' });
     mapUrl = `https://www.google.com/maps/embed/v1/view?${params}`;
   }
