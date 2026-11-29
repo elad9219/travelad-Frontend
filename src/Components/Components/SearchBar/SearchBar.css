@@ -1,161 +1,207 @@
-/* Search section with background image */
 .search-section {
-  background-image: url('https://images.pexels.com/photos/335394/pexels-photo-335394.jpeg');
-  background-size: cover;
-  background-position: center;
-  padding: 30px 20px;
-  border-radius: 10px;
-  color: white;
   position: relative;
+  isolation: isolate;
+  z-index: 2;
+  background: #123454;
+  color: white;
+  padding: 72px 24px 58px;
+  border-radius: 16px;
   text-align: center;
-  margin-bottom: 20px;
+  margin-bottom: 22px;
+  box-shadow: 0 5px 18px rgba(15, 42, 67, .12);
 }
 
-.logo {
-  position: absolute;
-  top: 5%;
-  left: 1%;
-  width: 12%;
-  height: auto;
-  max-height: 170px;
-  max-width: 300px;
-  filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.5));
+.search-section h1 {
+  font-size: clamp(1.65rem, 3vw, 2.35rem);
+  font-weight: 750;
+  letter-spacing: -.045em;
+  line-height: 1.2;
+  margin: 8px 0 8px;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, .25);
+}
+
+.search-subtitle {
+  margin: 0 0 20px;
+  color: #e6eff9;
+  font-size: .95rem;
+  line-height: 1.5;
+}
+
+.search-section-destination {
+  padding-top: 48px;
+  padding-bottom: 38px;
+}
+
+.search-section-destination h1 {
+  font-size: clamp(1.45rem, 2.5vw, 2rem);
+}
+
+.search-section-destination .search-subtitle {
+  margin-bottom: 13px;
+}
+
+.search-form-anchor {
+  position: relative;
+  max-width: 580px;
+  margin: 0 auto;
+  z-index: 3;
 }
 
 .search-bar {
   display: flex;
   justify-content: center;
-  align-items: center;
-  gap: 10px;
+  align-items: stretch;
+  gap: 8px;
+  max-width: 580px;
+  margin: 0 auto;
 }
 
-/* Desktop input width. */
 .search-input {
-  width: 12%;
-  padding: 15px;
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  padding: 13px 17px;
+  min-height: 48px;
   font-size: 1rem;
-  border-radius: 25px;
-  border: 1px solid #ddd;
-  outline: none;
-  transition: border 0.3s ease;
-  color: black;
+  border-radius: 12px;
+  border: 1px solid #cbd9e7;
+  background: #fff;
+  color: #21354b;
 }
 
-.search-input:focus {
-  border-color: #007bff;
-  box-shadow: 0 0 5px rgba(0, 123, 255, 0.5);
+.search-input:focus-visible {
+  outline: 3px solid #93c5fd;
+  outline-offset: 2px;
 }
 
 .search-button {
-  padding: 15px 25px;
+  min-height: 48px;
+  padding: 12px 24px;
   font-size: 1rem;
-  font-weight: bold;
+  font-weight: 650;
   color: white;
-  background-color: #007bff;
-  border: none;
-  border-radius: 25px;
+  background: #0869c6;
+  border: 1px solid #2784df;
+  border-radius: 12px;
   cursor: pointer;
-  transition: background-color 0.3s ease, transform 0.2s ease;
+  transition: background-color .2s ease;
 }
 
 .search-button:hover {
-  background-color: #0056b3;
-  transform: scale(1.05);
+  background: #0056aa;
 }
 
-/* Popular city buttons. */
 .popular-cities-container {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 8px;
   justify-content: center;
-  margin-top: 20px;
+  margin: 17px auto 0;
 }
 
 .popular-city-btn {
-  background-color: rgba(255, 255, 255, 0.85);
-  color: #333;
-  border: 1px solid transparent;
-  padding: 8px 18px;
+  background: rgba(13, 42, 66, .8);
+  color: #f4f8ff;
+  border: 1px solid rgba(207, 228, 249, .45);
+  padding: 8px 14px;
   border-radius: 20px;
-  font-size: 0.95rem;
-  font-weight: 500;
+  font-size: .875rem;
+  font-weight: 550;
   cursor: pointer;
-  transition: all 0.2s ease;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.15);
+  transition:
+    background-color .2s ease,
+    border-color .2s ease;
 }
 
 .popular-city-btn:hover {
-  background-color: #007bff;
-  color: white;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+  background: #225c8d;
+  border-color: #a9d8ff;
+}
+
+.search-button:focus-visible,
+.popular-city-btn:focus-visible {
+  outline: 3px solid #a9d8ff;
+  outline-offset: 3px;
+}
+
+.popular-city-btn:disabled {
+  opacity: .65;
+  cursor: default;
 }
 
 .recent-cities {
   position: absolute;
-  top: 95%;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 23%;
-  background-color: rgba(255, 255, 255, 0.95);
-  border-radius: 5px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  top: calc(100% + 6px);
+  left: 0;
+  width: 100%;
+  box-sizing: border-box;
+  background: white;
+  border: 1px solid #d3dfeb;
+  border-radius: 12px;
+  box-shadow: 0 12px 28px rgba(16, 42, 64, .2);
   z-index: 100;
+  text-align: left;
 }
 
 .recent-cities ul {
   list-style: none;
   margin: 0;
-  padding: 10px 0;
+  padding: 5px;
+  max-height: 340px;
+  overflow-y: auto;
 }
 
 .recent-cities li {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  gap: 6px;
+  min-height: 40px;
   padding: 5px 10px;
-  font-size: 16px;
-  color: black;
-  border-radius: 5px;
-  transition: background-color 0.3s;
+  color: #25384c;
+  font-size: 1rem;
+  border-radius: 7px;
   cursor: pointer;
 }
 
-.recent-cities li:hover {
-  background-color: #f0f0f0;
+.recent-cities li > button:not(.remove-btn) {
+  min-width: 0;
+  min-height: 36px;
+  overflow-wrap: anywhere;
 }
 
-/* Highlight the focused suggestion once, at row level. */
+.recent-cities li:hover,
 .recent-cities li.active,
 .recent-cities li:focus-within {
-  background-color: #eaf3ff;
-  box-shadow: inset 3px 0 0 #0077cc;
+  background: #eaf3ff;
+  box-shadow: inset 3px 0 0 #0869c6;
 }
 
 .recent-cities li > button:not(.remove-btn):focus {
   outline: none;
 }
 
-.recent-cities .remove-btn:focus-visible {
-  outline: 2px solid #b42318;
-  outline-offset: 2px;
-  border-radius: 3px;
-}
-
-@media (forced-colors: active) {
-  .recent-cities li:focus-within {
-    outline: 2px solid Highlight;
-    outline-offset: -2px;
-  }
-}
-
 .remove-btn {
   background: none;
   border: none;
-  color: red;
-  font-size: 16px;
+  color: #b42318;
+  min-width: 36px;
+  min-height: 36px;
+  border-radius: 6px;
+  font-size: 1rem;
   cursor: pointer;
+}
+
+.recent-cities .remove-btn:focus-visible {
+  outline: 2px solid #b42318;
+  outline-offset: 2px;
+}
+
+.city-data-credit {
+  display: block;
+  margin-top: 12px;
+  color: #e6eff9;
+  font-size: .75rem;
+  line-height: 1.5;
 }
 
 .loading-container {
@@ -169,32 +215,59 @@
 
 .waking-up-message {
   color: #721c24;
-  background-color: #f8d7da;
+  background: #f8d7da;
   border: 1px solid #f5c6cb;
   padding: 10px 20px;
   border-radius: 5px;
-  font-size: 0.9rem;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  font-size: .9rem;
 }
 
-/* Mobile adjustments. */
 @media (max-width: 768px) {
-  .search-input {
-    width: 40%;
+  .search-section {
+    padding: 16px 14px 52px;
+    border-radius: 14px;
   }
 
-  .recent-cities {
-    width: 70%;
+  .search-section-destination {
+    padding-top: 10px;
+    padding-bottom: 34px;
   }
 
-  .logo {
-    width: 25%;
+  .search-section-destination .search-subtitle {
+    display: none;
+  }
+
+  .search-section-destination h1 {
+    margin: 3px 0 10px;
+  }
+
+  .search-section-destination .popular-cities-container {
+    margin-top: 10px;
+  }
+
+  .search-bar {
+    gap: 6px;
+  }
+
+  .search-button {
+    padding-inline: 14px;
+  }
+
+  .popular-cities-container {
+    gap: 6px;
   }
 }
 
-.city-data-credit {
-  display: block;
-  margin-top: 6px;
-  font-size: 12px;
-  line-height: 16px;
+@media (prefers-reduced-motion: reduce) {
+  .search-button,
+  .popular-city-btn {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .recent-cities li:focus-within {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
 }

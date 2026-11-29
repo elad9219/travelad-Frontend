@@ -1,0 +1,82 @@
+[
+  {
+    "author": "mattbuck",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:London_MMB_C9_Palace_of_Westminster.jpg",
+    "key": "london",
+    "position": "center"
+  },
+  {
+    "key": "new-york",
+    "author": "Arribas91",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Manhattan_Skyline_from_Brooklyn_Bridge_Park.jpg",
+    "position": "center"
+  },
+  {
+    "key": "paris",
+    "author": "Wolfgang Moroder",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Seine_Pont_Royal_Louvre_Paris.jpg",
+    "position": "center"
+  },
+  {
+    "key": "cape-town",
+    "author": "Discott",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cape_Town_City_Bowl_from_Signal_Hill.JPG",
+    "position": "center"
+  },
+  {
+    "key": "rome",
+    "author": "Nicholas Hartmann",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Rome_skyline_panorama.jpg",
+    "position": "center"
+  },
+  {
+    "key": "tokyo",
+    "author": "Morio",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Skyscrapers_of_Shinjuku_2009_January_(revised).jpg",
+    "position": "center"
+  },
+  {
+    "author": "Ypsilon from Finland",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Reykjavik_view_with_Hallagrimskirkja.jpg",
+    "key": "reykjavik",
+    "position": "center"
+  },
+  {
+    "key": "amsterdam",
+    "author": "Diliff",
+    "license": "CC BY 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Amsterdam_Canals_-_July_2006.jpg",
+    "position": "center"
+  },
+  {
+    "key": "barcelona",
+    "author": "Ivan Mlinaric",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Barcelona_city_view.jpg",
+    "position": "center"
+  },
+  {
+    "key": "sydney",
+    "author": "Kgbo",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sydney_Harbour_Bridge_and_Sydney_Opera_House_panorama.jpg",
+    "position": "center"
+  }
+]

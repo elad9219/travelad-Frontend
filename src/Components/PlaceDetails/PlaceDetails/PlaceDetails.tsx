@@ -31,8 +31,10 @@ const PlaceDetails: React.FC = () => {
   } | null>(null);
 
   const requestedCity = cityName?.trim() || '';
-  const place =
-    resolvedPlace?.city === requestedCity ? resolvedPlace.data : null;
+
+  const place = resolvedPlace?.city === requestedCity
+    ? resolvedPlace.data
+    : null;
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -59,7 +61,9 @@ const PlaceDetails: React.FC = () => {
     const cacheKey = city.toLowerCase();
 
     let active = true;
+
     const controller = new AbortController();
+
     let slowTimer: ReturnType<typeof setTimeout> | undefined;
 
     setResolvedPlace(null);
@@ -111,11 +115,14 @@ const PlaceDetails: React.FC = () => {
 
         setWaitingForBackend(false);
 
-        const response = await axios.get<City>(globals.api.places, {
-          params: { city, userId },
-          signal: controller.signal,
-          timeout: 60000,
-        });
+        const response = await axios.get<City>(
+          globals.api.places,
+          {
+            params: { city, userId },
+            signal: controller.signal,
+            timeout: 60000,
+          }
+        );
 
         if (!active) {
           return;
@@ -149,6 +156,7 @@ const PlaceDetails: React.FC = () => {
         }
 
         cache.current.set(cacheKey, result);
+
         setResolvedPlace({ city, data: result });
 
         if (city.includes(',')) {
@@ -198,7 +206,9 @@ const PlaceDetails: React.FC = () => {
     : place?.name || requestedCity;
 
   const togglePanel = (name: ExpandablePanelName) => {
-    setExpandedPanel(previous => previous === name ? null : name);
+    setExpandedPanel(
+      previous => previous === name ? null : name
+    );
   };
 
   const handleShowOnMap = (query: string) => {
@@ -229,11 +239,17 @@ const PlaceDetails: React.FC = () => {
       <SearchBar
         onSearch={handleSearchSubmit}
         historyRevision={historyRevision}
+        destination={place}
+        isDestination={Boolean(requestedCity)}
       />
 
       {loading && (
-        <div role="status" style={{ marginTop: '20px' }}>
+        <div
+          role="status"
+          style={{ marginTop: '20px' }}
+        >
           <Loader />
+
           <p>
             {slowSearch && waitingForBackend
               ? 'Waiting for the demo server to become available. This may take up to a minute.'
@@ -245,7 +261,10 @@ const PlaceDetails: React.FC = () => {
       )}
 
       {error && (
-        <div role="alert" style={{ marginTop: '20px' }}>
+        <div
+          role="alert"
+          style={{ marginTop: '20px' }}
+        >
           <p className="error-message">{error}</p>
 
           <button

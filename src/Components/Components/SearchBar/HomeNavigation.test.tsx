@@ -12,6 +12,8 @@ import {
 } from 'react-router-dom';
 import axios from 'axios';
 import SearchBar from './SearchBar';
+import { selectHeroPhoto } from './HomeNavigation';
+import { findCityPhoto } from '../../PlaceDetails/PlaceDetails/CityPhoto';
 
 jest.mock('axios', () => ({
   get: jest.fn(),
@@ -40,9 +42,7 @@ function Harness() {
         }
       />
 
-      <output data-testid="path">
-        {pathname}
-      </output>
+      <output data-testid="path">{pathname}</output>
 
       <button onClick={() => navigate(-1)}>
         Back
@@ -74,9 +74,7 @@ test('home link resets the search while preserving history and the browser ident
 
   expect(screen.getByTestId('path')).toHaveTextContent('/Paris');
 
-  const input = screen.getByRole('textbox', {
-    name: 'City name',
-  });
+  const input = screen.getByRole('textbox', { name: 'City name' });
 
   expect(input).toHaveValue('Paris');
 
@@ -121,4 +119,81 @@ test('browser back to the home route also resets the search', async () => {
   expect(
     screen.getByRole('textbox', { name: 'City name' })
   ).toHaveValue('');
+});
+
+test('home backgrounds vary and destination backgrounds never repeat the main local photo', () => {
+  expect(
+    selectHeroPhoto(null, 0)?.key
+  ).not.toBe(
+    selectHeroPhoto(null, .99)?.key
+  );
+
+  const paris = {
+    name: 'Paris',
+    country: 'France',
+  };
+
+  expect(
+    selectHeroPhoto(paris, 0)
+  ).toMatchObject({
+    key: 'paris',
+    folder: 'hero-images',
+  });
+
+  expect(
+    selectHeroPhoto(paris, 0)?.sourceUrl
+  ).not.toBe(
+    findCityPhoto(paris)?.sourceUrl
+  );
+
+  const budapest = {
+    name: 'Budapest',
+    country: 'Hungary',
+  };
+
+  expect(
+    selectHeroPhoto(budapest, 0)?.key
+  ).not.toBe('budapest');
+
+  expect(
+    selectHeroPhoto(
+      { name: 'Paris', country: 'USA' },
+      0
+    )?.folder
+  ).toBe('city-images');
+});
+
+test('suggestions are anchored to the form and typing does not rotate the background', async () => {
+  const { container } = render(
+    <MemoryRouter>
+      <SearchBar onSearch={jest.fn()} />
+    </MemoryRouter>
+  );
+
+  const input = screen.getByRole('textbox', {
+    name: 'City name',
+  });
+
+  const src = container
+    .querySelector('.travelad-hero-art img')
+    ?.getAttribute('src');
+
+  fireEvent.focus(input);
+
+  await screen.findByRole('button', {
+    name: 'London',
+  });
+
+  expect(
+    container.querySelector('.search-form-anchor .recent-cities')
+  ).toBeInTheDocument();
+
+  fireEvent.change(input, {
+    target: { value: 'Par' },
+  });
+
+  expect(
+    container.querySelector('.travelad-hero-art img')
+      ?.getAttribute('src')
+  ).toBe(src);
 });

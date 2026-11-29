@@ -1,46 +1,135 @@
 .travelad-home-link {
   position: absolute;
-  top: 12px;
-  left: 12px;
-  width: 12%;
-  max-width: 180px;
+  top: 16px;
+  left: 20px;
   display: inline-flex;
-  flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 10px;
-  text-decoration: none;
+  gap: 9px;
+  padding: 4px 8px 4px 4px;
+  border-radius: 12px;
   color: white;
-  font-weight: 600;
-  font-size: 0.9rem;
+  text-decoration: none;
 }
 
 .travelad-home-link .logo {
-  position: static;
-  width: 100%;
-  height: auto;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
 }
 
-.travelad-home-link span {
-  background: rgba(20, 36, 52, 0.85);
-  padding: 5px 12px;
-  border-radius: 20px;
+.travelad-wordmark {
+  font-size: 1.35rem;
+  font-weight: 750;
+  letter-spacing: -0.04em;
 }
 
-.travelad-home-link:hover span {
-  background: #0056b3;
+.travelad-home-link:hover {
+  background: rgba(255, 255, 255, 0.12);
 }
 
 .travelad-home-link:focus-visible {
-  outline: 3px solid white;
+  outline: 3px solid #a9d8ff;
   outline-offset: 3px;
+}
+
+.travelad-hero-art {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.travelad-hero-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 43%;
+}
+
+.travelad-hero-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    rgba(8, 30, 52, .94),
+    rgba(10, 40, 68, .77) 52%,
+    rgba(8, 30, 52, .62)
+  );
+}
+
+.travelad-hero-credit {
+  position: absolute;
+  bottom: 8px;
+  right: 12px;
+  max-width: calc(100% - 36px);
+  font-size: .75rem;
+  color: #e6eff9;
+  line-height: 1.5;
+  text-align: left;
+  z-index: 2;
+}
+
+.travelad-hero-credit summary {
+  cursor: pointer;
+  padding: 6px 10px;
+  background: rgba(8, 30, 52, .88);
+  border: 1px solid rgba(207, 228, 249, .45);
+  border-radius: 8px;
+}
+
+.travelad-hero-credit summary:focus-visible {
+  outline: 3px solid #a9d8ff;
+  outline-offset: 2px;
+}
+
+.travelad-hero-credit-body {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  right: 0;
+  width: min(290px, 75vw);
+  padding: 12px;
+  box-sizing: border-box;
+  background: #123454;
+  border: 1px solid #91b3d0;
+  border-radius: 8px;
+  box-shadow: 0 6px 18px #081e3480;
+}
+
+.travelad-hero-credit-body small {
+  display: block;
+  margin-top: 4px;
+}
+
+.travelad-hero-credit-location {
+  text-transform: capitalize;
+}
+
+.travelad-hero-credit a {
+  color: inherit;
+  text-underline-offset: 2px;
 }
 
 @media (max-width: 768px) {
   .travelad-home-link {
     position: static;
-    width: 110px;
     margin: 0 auto 8px;
+  }
+
+  .search-section-destination .travelad-home-link {
+    margin-bottom: 2px;
+  }
+
+  .search-section-destination .travelad-home-link .logo {
+    width: 32px;
+    height: 32px;
+    flex-basis: 32px;
+  }
+
+  .travelad-hero-credit {
+    right: 10px;
+    bottom: 5px;
   }
 }
