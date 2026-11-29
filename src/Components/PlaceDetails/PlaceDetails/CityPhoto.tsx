@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useParams } from 'react-router-dom';
+import globals from '../../../utils/globals';
 import { City } from '../../../modal/City';
 import PhotoAttributions from '../../Components/PhotoAttributions/PhotoAttributions';
 import catalog from './cityPhotoCatalog.json';
@@ -23,9 +25,7 @@ const normalize = (value: string) =>
     .trim()
     .toLowerCase();
 
-export function findCityPhoto(
-  place: City
-): CityPhotoEntry | undefined {
+export function findCityPhoto(place: City): CityPhotoEntry | undefined {
   const city = normalize((place.name || '').split(',')[0]);
 
   const country = normalize(
@@ -55,12 +55,67 @@ const remotePhoto = (value?: string) => {
   }
 };
 
-export default function CityPhoto({
-  place,
-}: {
-  place: City;
-}) {
+type ProviderPhoto = {
+  provider: 'wikimedia' | 'google';
+  url: string;
+  author?: string;
+  sourceUrl?: string;
+  license?: string;
+  licenseUrl?: string;
+  photoAttributions?: string[];
+};
+
+function validPhoto(value: unknown): ProviderPhoto | undefined {
+  if (!value || typeof value !== 'object') {
+    return undefined;
+  }
+
+  const p = value as ProviderPhoto;
+
+  if (typeof p.url !== 'string' || !remotePhoto(p.url)) {
+    return undefined;
+  }
+
+  const host = new URL(p.url).hostname;
+
+  if (p.provider === 'google') {
+    if (
+      host !== 'googleusercontent.com' &&
+      !host.endsWith('.googleusercontent.com')
+    ) {
+      return undefined;
+    }
+
+    return p;
+  }
+
+  if (
+    p.provider !== 'wikimedia' ||
+    !['upload.wikimedia.org', 'thumb.wikimedia.org'].includes(host) ||
+    typeof p.author !== 'string' ||
+    !p.author.trim() ||
+    typeof p.license !== 'string' ||
+    !p.license.trim() ||
+    typeof p.sourceUrl !== 'string' ||
+    !remotePhoto(p.sourceUrl) ||
+    new URL(p.sourceUrl).hostname !== 'commons.wikimedia.org' ||
+    typeof p.licenseUrl !== 'string' ||
+    !remotePhoto(p.licenseUrl) ||
+    new URL(p.licenseUrl).hostname !== 'creativecommons.org'
+  ) {
+    return undefined;
+  }
+
+  return p;
+}
+
+export default function CityPhoto({ place }: { place: City }) {
+  const { cityName } = useParams<{ cityName: string }>();
+
+  const requestedCity = cityName?.trim() || place.name || '';
+
   const [failed, setFailed] = useState<Set<string>>(new Set());
+  const [photo, setPhoto] = useState<ProviderPhoto>();
 
   const entry = findCityPhoto(place);
 
@@ -70,17 +125,94 @@ export default function CityPhoto({
 
   const remote = remotePhoto(place.icon);
 
-  const src =
-    local && !failed.has(local)
-      ? local
-      : remote && !failed.has(remote)
-        ? remote
+  const localAvailable = Boolean(local && !failed.has(local));
+  const legacyAvailable = Boolean(remote && !failed.has(remote));
+  const photoFailed = Boolean(photo && failed.has(photo.url));
+
+  const source =
+    photoFailed && photo?.provider === 'wikimedia'
+      ? 'google'
+      : 'auto';
+
+  const shouldFetch =
+    !localAvailable &&
+    !remote &&
+    Boolean(place.placeId && requestedCity) &&
+    (!photo || (photoFailed && photo.provider === 'wikimedia'));
+
+  useEffect(() => {
+    if (!shouldFetch) {
+      return;
+    }
+
+    const controller = new AbortController();
+    let active = true;
+
+    const timer = setTimeout(() => controller.abort(), 60000);
+
+    // Defer dispatch so the discarded Strict Mode effect sends no request.
+    Promise.resolve().then(async () => {
+      if (!active) {
+        return;
+      }
+
+      try {
+        const url = new URL(globals.api.cityPhoto);
+
+        url.search = new URLSearchParams({
+          city: requestedCity,
+          placeId: place.placeId!,
+          source,
+        }).toString();
+
+        const response = await fetch(url.toString(), {
+          signal: controller.signal,
+        });
+
+        const result =
+          response.ok && response.status !== 204
+            ? validPhoto(await response.json())
+            : undefined;
+
+        if (
+          active &&
+          result &&
+          (source !== 'google' || result.provider === 'google')
+        ) {
+          setPhoto(result);
+        }
+      } catch {
+        // A failed provider request leaves the destination label visible.
+      } finally {
+        clearTimeout(timer);
+      }
+    });
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [shouldFetch, requestedCity, place.placeId, source]);
+
+  const src = localAvailable
+    ? local
+    : legacyAvailable
+      ? remote
+      : photo && !photoFailed
+        ? photo.url
         : undefined;
 
   const curated = Boolean(src && src === local && entry);
 
-  const label =
-    place.address || place.name || 'Unknown address';
+  const wiki =
+    src &&
+    photo?.url === src &&
+    photo.provider === 'wikimedia'
+      ? photo
+      : undefined;
+
+  const label = place.address || place.name || 'Unknown address';
 
   return (
     <div className="place-image city-photo">
@@ -95,8 +227,7 @@ export default function CityPhoto({
               : `Photo of ${place.name || 'the destination'}`
           }
           style={{
-            objectPosition:
-              curated && entry ? entry.position : 'center',
+            objectPosition: curated && entry ? entry.position : 'center',
           }}
           onError={() =>
             setFailed(previous => new Set(previous).add(src))
@@ -104,10 +235,7 @@ export default function CityPhoto({
         />
       )}
 
-      <div
-        className="city-photo-shade"
-        aria-hidden="true"
-      />
+      <div className="city-photo-shade" aria-hidden="true" />
 
       {curated && entry ? (
         <details className="city-photo-credit">
@@ -138,9 +266,41 @@ export default function CityPhoto({
             </small>
           </div>
         </details>
+      ) : wiki ? (
+        <details className="city-photo-credit">
+          <summary>Photo credits</summary>
+
+          <div>
+            <a
+              href={wiki.sourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {wiki.author}
+            </a>
+
+            {' · '}
+
+            <a
+              href={wiki.licenseUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {wiki.license}
+            </a>
+
+            <small>Wikimedia Commons · Display may crop.</small>
+          </div>
+        </details>
       ) : (
         src && (
-          <PhotoAttributions values={place.photoAttributions} />
+          <PhotoAttributions
+            values={
+              src === remote
+                ? place.photoAttributions
+                : photo?.photoAttributions
+            }
+          />
         )
       )}
 

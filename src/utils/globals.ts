@@ -6,7 +6,8 @@ export class DevelopmentGlobals extends Globals {
     private static baseUrl = `http://${DevelopmentGlobals.host}:8080`;
 
     public api = {
-        places: `${DevelopmentGlobals.baseUrl}/api/places/search`,
+        places: `${DevelopmentGlobals.baseUrl}/api/places/search?includePhoto=false`,
+        cityPhoto: `${DevelopmentGlobals.baseUrl}/api/places/photo`,
         flights: `${DevelopmentGlobals.baseUrl}/flights`,
         advancedFlights: `${DevelopmentGlobals.baseUrl}/flights/advancedFlightSearch`,
         hotels: `${DevelopmentGlobals.baseUrl}/hotels/by-city-name`,
@@ -19,11 +20,11 @@ export class DevelopmentGlobals extends Globals {
 }
 
 export class ProductionGlobals extends Globals {
-    // Removed the trailing slash to prevent double-slashes in the API routes
-    private static backendUrl = "https://travelad.runmydocker-app.com"; 
+    private static backendUrl = "https://travelad.runmydocker-app.com";
 
     public api = {
-        places: `${ProductionGlobals.backendUrl}/api/places/search`,
+        places: `${ProductionGlobals.backendUrl}/api/places/search?includePhoto=false`,
+        cityPhoto: `${ProductionGlobals.backendUrl}/api/places/photo`,
         flights: `${ProductionGlobals.backendUrl}/flights`,
         advancedFlights: `${ProductionGlobals.backendUrl}/flights/advancedFlightSearch`,
         hotels: `${ProductionGlobals.backendUrl}/hotels/by-city-name`,
