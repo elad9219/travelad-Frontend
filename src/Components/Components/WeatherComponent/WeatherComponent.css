@@ -3,17 +3,20 @@
   aspect-ratio: 16 / 8;
   background-color: #526c80;
   border: 1px solid #ddd;
-  border-radius: 10px;
-  overflow: hidden;
+  border-radius: 14px;
+  isolation: isolate;
   box-sizing: border-box;
-  padding: 10px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  padding: clamp(12px, 2vw, 24px);
+  min-height: 260px;
+  box-shadow: 0 2px 7px rgb(36 54 75 / 10%);
   background-size: cover;
   background-position: center;
   transition: background-color 0.3s ease;
   color: #ffffff;
   position: relative;
   container-type: inline-size;
+  display: flex;
+  align-items: center;
 }
 
 @media (max-width: 768px) {
@@ -21,8 +24,7 @@
     aspect-ratio: unset;
     height: auto;
     min-height: 250px;
-    padding-bottom: 20px;
-    overflow: hidden;
+    padding: 14px;
   }
 }
 
@@ -33,8 +35,13 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(10, 20, 34, 0.48);
-  border-radius: 10px;
+  background: linear-gradient(
+    155deg,
+    rgba(8, 27, 48, .72),
+    rgba(8, 27, 48, .58)
+  );
+  border-radius: inherit;
+  pointer-events: none;
   z-index: 0;
 }
 
@@ -84,8 +91,6 @@
   background-image: url('./assets/haze-day.webp');
 }
 
-/* Dedicated nighttime backgrounds. */
-
 .weather-container.weather-theme-sunny.weather-period-night {
   background-image: url('./assets/sunny-night.webp');
 }
@@ -123,7 +128,11 @@
 }
 
 .weather-container.weather-period-night::after {
-  background: rgba(7, 19, 42, 0.2);
+  background: linear-gradient(
+    155deg,
+    rgba(7, 19, 42, .56),
+    rgba(7, 19, 42, .43)
+  );
 }
 
 .weather-container.weather-period-unknown:not(.weather-theme-default) {
@@ -131,90 +140,10 @@
 }
 
 .weather-info {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  position: relative;
   z-index: 1;
-  position: absolute;
-  top: 45%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 90%;
-}
-
-@media (max-width: 768px) {
-  .weather-info {
-    position: relative;
-    top: auto;
-    left: auto;
-    transform: none;
-    margin-top: 10px;
-    margin-left: auto;
-    margin-right: auto;
-  }
-}
-
-@media (max-height: 480px) and (orientation: landscape) {
-  .weather-container {
-    min-height: 160px;
-    padding: 10px;
-  }
-
-  .weather-info {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    flex-direction: row;
-    justify-content: center;
-    gap: 15px;
-    width: auto;
-    margin: 0;
-  }
-
-  .weather-icon img {
-    width: 45px;
-    height: auto;
-    margin-bottom: 0;
-  }
-
-  .weather-details {
-    align-items: flex-start;
-    text-align: left;
-    gap: 0;
-  }
-
-  .weather-details .temperature {
-    font-size: 1.5rem;
-    line-height: 1;
-    margin-bottom: 2px;
-  }
-
-  .weather-info h3 {
-    font-size: 0.9rem;
-    margin: 0 0 2px 0;
-  }
-
-  .weather-info p:not(.temperature) {
-    font-size: 0.65rem;
-    margin: 0;
-    line-height: 1;
-    white-space: nowrap;
-  }
-}
-
-.weather-icon img {
-  width: max(60px, 10cqi);
-  height: auto;
-  margin-bottom: 5px;
-}
-
-@media (max-width: 768px) {
-  .weather-icon img {
-    width: max(60px, 15cqi);
-    margin-bottom: 5px;
-  }
+  width: 100%;
+  min-width: 0;
 }
 
 .weather-details {
@@ -223,27 +152,156 @@
   align-items: center;
   text-align: center;
   color: #fff;
+  gap: clamp(4px, 1cqi, 10px);
+}
+
+.weather-topline {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.weather-caption {
+  color: #e0ecf6;
+  font-size: .78rem;
+  font-weight: 600;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+  text-align: left;
+}
+
+.weather-unit-switch {
+  display: inline-flex;
+  flex: 0 0 auto;
+  padding: 3px;
+  border: 1px solid rgba(226, 240, 255, .55);
+  border-radius: 10px;
+  background: rgba(7, 25, 44, .78);
+}
+
+.weather-unit-switch button {
+  min-width: 44px;
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 7px;
+  color: #fff;
+  background: transparent;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.weather-unit-switch button[aria-pressed='true'] {
+  color: #173a57;
+  background: #f1f7fd;
+}
+
+.weather-unit-switch button:focus-visible,
+.weather-message button:focus-visible {
+  outline: 3px solid #a9d8ff;
+  outline-offset: 2px;
+}
+
+.weather-details h3 {
+  font-size: clamp(1.05rem, 3.6cqi, 1.8rem);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -.025em;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.weather-primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.weather-icon {
+  width: clamp(48px, 11cqi, 84px);
+  height: auto;
+  flex-shrink: 0;
 }
 
 .weather-details .temperature {
-  font-size: max(2.2rem, 8cqi);
-  font-weight: bold;
-  display: block;
-  order: 1;
+  font-size: clamp(2.7rem, 9cqi, 4.7rem);
+  line-height: 1.05;
+  font-weight: 750;
+  letter-spacing: -.045em;
+  font-variant-numeric: tabular-nums;
 }
 
-.weather-info h3 {
-  font-size: max(1.2rem, 4cqi);
-  margin: 2px 0;
-  order: 2;
-  text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.8);
+.weather-condition {
+  margin: 0;
+  font-size: clamp(.9rem, 2.4cqi, 1.2rem);
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
-.weather-info p:not(.temperature) {
-  font-size: max(0.85rem, 2.5cqi);
-  margin: 1px 0;
-  order: 3;
-  text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.8);
+.weather-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.weather-metric {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid rgba(226, 240, 255, .32);
+  border-radius: 10px;
+  background: rgba(8, 27, 48, .68);
+  font-size: clamp(.78rem, 2cqi, 1rem);
+  line-height: 1.4;
+}
+
+.weather-metric svg {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  color: #c3e3ff;
+}
+
+.weather-updated {
+  margin: 2px 0 0;
+  color: #e0ecf6;
+  font-size: .75rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.weather-message button {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid #c3dcef;
+  border-radius: 9px;
+  background: #f1f7fd;
+  color: #173a57;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+@media (max-width: 768px) {
+  .weather-unit-switch button {
+    min-height: 44px;
+  }
+}
+
+@container (max-width: 300px) {
+  .weather-metric {
+    width: 100%;
+    box-sizing: border-box;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

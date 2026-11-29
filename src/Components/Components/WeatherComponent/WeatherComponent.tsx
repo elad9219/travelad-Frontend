@@ -10,16 +10,63 @@ interface WeatherProps {
   displayName?: string;
 }
 
-type WeatherReadings = Required<Pick<Weather,
-  'city' | 'country' | 'temperatureC' | 'condition' | 'conditionIcon' |
-  'windSpeedKph' | 'humidity' | 'lastUpdated'
->>;
+type TemperatureUnit = 'C' | 'F';
+
+const unitKey = 'travelad-weather-unit';
+
+function initialUnit(): TemperatureUnit {
+  try {
+    return localStorage.getItem(unitKey) === 'F' ? 'F' : 'C';
+  } catch {
+    return 'C';
+  }
+}
+
+function MetricIcon({
+  kind,
+}: {
+  kind: 'wind' | 'humidity';
+}) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {kind === 'wind' ? (
+        <path d="M3 8h12a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h7a3 3 0 1 1-3 3" />
+      ) : (
+        <path d="M12 3c-2.5 4-7 8-7 12a7 7 0 0 0 14 0c0-4-4.5-8-7-12ZM9 16a3 3 0 0 0 3 3" />
+      )}
+    </svg>
+  );
+}
+
+type WeatherReadings = Required<
+  Pick<
+    Weather,
+    | 'city'
+    | 'country'
+    | 'temperatureC'
+    | 'condition'
+    | 'conditionIcon'
+    | 'windSpeedKph'
+    | 'humidity'
+    | 'lastUpdated'
+  >
+>;
 
 const safeIcon = (value: unknown): string => {
   if (typeof value !== 'string' || !value) return '';
 
   try {
-    const url = new URL(value.startsWith('//') ? `https:${value}` : value);
+    const url = new URL(
+      value.startsWith('//') ? `https:${value}` : value
+    );
 
     if (
       !['http:', 'https:'].includes(url.protocol) ||
@@ -32,6 +79,7 @@ const safeIcon = (value: unknown): string => {
     }
 
     url.protocol = 'https:';
+
     return url.href;
   } catch {
     return '';
@@ -92,20 +140,37 @@ const readWeather = (data: unknown): WeatherReadings => {
   };
 };
 
-const WeatherComponent: React.FC<WeatherProps> = ({ city, displayName }) => {
+const WeatherComponent: React.FC<WeatherProps> = ({
+  city,
+  displayName,
+}) => {
   const [weather, setWeather] = useState<WeatherReadings | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [failedIcon, setFailedIcon] = useState('');
+  const [unit, setUnit] = useState<TemperatureUnit>(initialUnit);
+
+  const chooseUnit = (next: TemperatureUnit) => {
+    setUnit(next);
+
+    try {
+      localStorage.setItem(unitKey, next);
+    } catch {
+      // Unit selection still works when storage is unavailable.
+    }
+  };
 
   const requestId = useRef(0);
+
   const requestController = useRef<AbortController | null>(null);
 
   const fetchWeather = useCallback((query: string) => {
     const id = ++requestId.current;
+
     requestController.current?.abort();
 
     const controller = new AbortController();
+
     requestController.current = controller;
 
     setLoading(true);
@@ -118,11 +183,14 @@ const WeatherComponent: React.FC<WeatherProps> = ({ city, displayName }) => {
       if (id !== requestId.current) return;
 
       try {
-        const response = await axios.get<unknown>(globals.api.weather, {
-          params: { city: query },
-          signal: controller.signal,
-          timeout: 30000,
-        });
+        const response = await axios.get<unknown>(
+          globals.api.weather,
+          {
+            params: { city: query },
+            signal: controller.signal,
+            timeout: 30000,
+          }
+        );
 
         if (id !== requestId.current) return;
 
@@ -140,7 +208,9 @@ const WeatherComponent: React.FC<WeatherProps> = ({ city, displayName }) => {
               : 'Unable to load weather. Please try again.'
         );
       } finally {
-        if (id === requestId.current) setLoading(false);
+        if (id === requestId.current) {
+          setLoading(false);
+        }
       }
     });
   }, []);
@@ -177,8 +247,9 @@ const WeatherComponent: React.FC<WeatherProps> = ({ city, displayName }) => {
         {loading ? (
           <p role="status">Loading weather...</p>
         ) : error ? (
-          <div className="weather-details" role="alert">
-            <p style={{ whiteSpace: 'normal' }}>{error}</p>
+          <div className="weather-message" role="alert">
+            <p>{error}</p>
+
             <button
               type="button"
               onClick={() => fetchWeather(city.trim())}
@@ -187,30 +258,85 @@ const WeatherComponent: React.FC<WeatherProps> = ({ city, displayName }) => {
             </button>
           </div>
         ) : weather ? (
-          <>
-            {weather.conditionIcon && weather.conditionIcon !== failedIcon && (
-              <div className="weather-icon">
-                <img
-                  src={weather.conditionIcon}
-                  alt={weather.condition}
-                  onError={() => setFailedIcon(weather.conditionIcon)}
-                />
-              </div>
-            )}
+          <div className="weather-details">
+            <div className="weather-topline">
+              <span className="weather-caption">
+                Current weather
+              </span>
 
-            <div className="weather-details">
-              <h3>{displayName || `${weather.city}, ${weather.country}`}</h3>
-              <p>
-                <span className="temperature">
-                  {weather.temperatureC}°C
-                </span>
-              </p>
-              <p>Condition: {weather.condition}</p>
-              <p>Wind Speed: {weather.windSpeedKph} km/h</p>
-              <p>Humidity: {weather.humidity}%</p>
-              <p>Last Updated: {weather.lastUpdated}</p>
+              <div
+                className="weather-unit-switch"
+                role="group"
+                aria-label="Temperature unit"
+              >
+                {(['C', 'F'] as const).map(value => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-label={
+                      value === 'C' ? 'Celsius' : 'Fahrenheit'
+                    }
+                    aria-pressed={unit === value}
+                    onClick={() => chooseUnit(value)}
+                  >
+                    °{value}
+                  </button>
+                ))}
+              </div>
             </div>
-          </>
+
+            <h3>
+              {displayName || `${weather.city}, ${weather.country}`}
+            </h3>
+
+            <div className="weather-primary">
+              {weather.conditionIcon &&
+                weather.conditionIcon !== failedIcon && (
+                  <img
+                    className="weather-icon"
+                    src={weather.conditionIcon}
+                    alt={weather.condition}
+                    onError={() =>
+                      setFailedIcon(weather.conditionIcon)
+                    }
+                  />
+                )}
+
+              <span className="temperature" aria-live="polite">
+                {Math.round(
+                  unit === 'C'
+                    ? weather.temperatureC
+                    : weather.temperatureC * 9 / 5 + 32
+                )}°{unit}
+              </span>
+            </div>
+
+            <p className="weather-condition">
+              {weather.condition}
+            </p>
+
+            <div className="weather-metrics">
+              <div className="weather-metric">
+                <MetricIcon kind="wind" />
+
+                <span>
+                  Wind Speed: {weather.windSpeedKph} km/h
+                </span>
+              </div>
+
+              <div className="weather-metric">
+                <MetricIcon kind="humidity" />
+
+                <span>
+                  Humidity: {weather.humidity}%
+                </span>
+              </div>
+            </div>
+
+            <p className="weather-updated">
+              Last Updated: {weather.lastUpdated}
+            </p>
+          </div>
         ) : (
           <p style={{ whiteSpace: 'normal' }}>
             Search for a city to see the weather.
