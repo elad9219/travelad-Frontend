@@ -10,6 +10,8 @@ import {
 } from '../../../modal/Flight';
 import globals from '../../../utils/globals';
 
+const SAME_ROUTE_MESSAGE = 'Origin and destination must differ.';
+
 // The API supplies airport-local wall-clock times, not browser-local instants.
 const parseFlightTimestamp = (value: string) => {
   const match = value.match(
@@ -342,16 +344,21 @@ const FlightsComponent: React.FC<{ city: string }> = ({ city }) => {
         if (id !== requestId.current) return;
 
         setFlights(readFlights(response.data));
+
       } catch (failure: any) {
         if (id !== requestId.current) return;
 
         setError(
-          failure?.response?.status === 400
-            ? 'Check the cities, dates and number of passengers, then try again.'
-            : 'Unable to load flights. Please try again.'
+          failure?.response?.status === 400 &&
+          failure?.response?.data?.description === 'Origin and destination must differ'
+            ? SAME_ROUTE_MESSAGE
+            : failure?.response?.status === 400
+              ? 'Check the cities, dates and number of passengers, then try again.'
+              : 'Unable to load flights. Please try again.'
         );
 
         if (search.advanced) setShowAdvancedSearch(true);
+
       } finally {
         if (id === requestId.current) setLoading(false);
       }
@@ -390,6 +397,7 @@ const FlightsComponent: React.FC<{ city: string }> = ({ city }) => {
         }
 
         setIataMapping(mapping);
+
       } catch {
         // Airport codes remain usable when optional tooltip metadata is unavailable.
       }
@@ -788,6 +796,27 @@ const FlightsComponent: React.FC<{ city: string }> = ({ city }) => {
   const sortedFlights = rankFlights(filteredFlights, sortBy);
 
   const renderErrorMessage = () => {
+    if (error === SAME_ROUTE_MESSAGE) {
+      return (
+        <div role="status" className="no-flights-message">
+          <p>
+            Origin and destination must differ. Choose a different departure
+            city or destination in Advanced Search.
+          </p>
+
+          {!showAdvancedSearch && (
+            <button
+              type="button"
+              className="advanced-search-toggle"
+              onClick={() => setShowAdvancedSearch(true)}
+            >
+              Edit route
+            </button>
+          )}
+        </div>
+      );
+    }
+
     if (error) {
       return (
         <div role="alert">
