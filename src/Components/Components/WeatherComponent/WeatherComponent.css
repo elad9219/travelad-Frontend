@@ -215,19 +215,23 @@
 }
 
 .weather-primary {
-  display: flex;
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  justify-content: center;
   gap: 8px;
 }
 
 .weather-icon {
   width: clamp(48px, 11cqi, 84px);
+  max-width: 100%;
   height: auto;
-  flex-shrink: 0;
+  grid-column: 1;
+  justify-self: end;
 }
 
 .weather-details .temperature {
+  grid-column: 2;
   font-size: clamp(2.7rem, 9cqi, 4.7rem);
   line-height: 1.05;
   font-weight: 750;
