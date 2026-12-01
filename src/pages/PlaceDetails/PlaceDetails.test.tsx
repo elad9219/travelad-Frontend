@@ -3,9 +3,9 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Link as MockLink, MemoryRouter, Route, Routes } from 'react-router-dom';
 import axios from 'axios';
 import PlaceDetails from './PlaceDetails';
-import { warmBackend, waitForBackend } from '../../../utils/backendReadiness';
+import { warmBackend, waitForBackend } from '../../utils/backendReadiness';
 
-jest.mock('../../../utils/backendReadiness', () => ({
+jest.mock('../../utils/backendReadiness', () => ({
   warmBackend: jest.fn(),
   waitForBackend: jest.fn(),
 }));
@@ -15,7 +15,7 @@ jest.mock('axios', () => ({
   post: jest.fn(),
 }));
 
-jest.mock('../../Components/SearchBar/SearchBar', () => ({ onSearch }: any) => (
+jest.mock('../../components/SearchBar/SearchBar', () => ({ onSearch }: any) => (
   <nav>
     <button onClick={() => onSearch('Tokyo')}>Tokyo</button>
     <button onClick={() => onSearch(' Paris ')}>Paris</button>
@@ -23,31 +23,31 @@ jest.mock('../../Components/SearchBar/SearchBar', () => ({ onSearch }: any) => (
   </nav>
 ));
 
-jest.mock('../../Components/MapComponent/MapComponent', () => ({ query }: any) => (
+jest.mock('../../components/MapComponent/MapComponent', () => ({ query }: any) => (
   <div data-testid="map">{query}</div>
 ));
 
 jest.mock(
-  '../../Components/WeatherComponent/WeatherComponent',
+  '../../components/WeatherComponent/WeatherComponent',
   () => ({ city }: any) => <div data-testid="weather">{city}</div>
 );
 
 jest.mock(
-  '../../Components/HotelComponent/HotelComponent',
+  '../../components/HotelComponent/HotelComponent',
   () => ({ cityName }: any) => <div data-testid="hotels">{cityName}</div>
 );
 
 jest.mock(
-  '../../Components/AttractionComponent/AttractionComponent',
+  '../../components/AttractionComponent/AttractionComponent',
   () => ({ city }: any) => <div data-testid="attractions">{city}</div>
 );
 
 jest.mock(
-  '../../Components/FlightComponent/FlightComponent',
+  '../../components/FlightComponent/FlightComponent',
   () => ({ city }: any) => <div data-testid="flights">{city}</div>
 );
 
-jest.mock('../../Components/Loader/Loader', () => () => <span>Loading</span>);
+jest.mock('../../components/Loader/Loader', () => () => <span>Loading</span>);
 
 const get = axios.get as jest.Mock;
 

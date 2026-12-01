@@ -7,8 +7,8 @@ import React, {
 } from 'react';
 import axios from 'axios';
 import './AttractionComponent.css';
-import { Attraction } from '../../../modal/Attraction';
-import globals from '../../../utils/globals';
+import { Attraction } from '../../models/Attraction';
+import globals from '../../utils/globals';
 import SkeletonCard from '../SkeletonCard/SkeletonCard';
 
 interface AttractionComponentProps {

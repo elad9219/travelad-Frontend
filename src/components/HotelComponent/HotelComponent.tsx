@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import './HotelComponent.css';
-import { HotelDto } from '../../../modal/Hotel';
-import globals from '../../../utils/globals';
+import { HotelDto } from '../../models/Hotel';
+import globals from '../../utils/globals';
 import SkeletonCard from '../SkeletonCard/SkeletonCard';
 import HotelPhoto, { HotelPhotoCredit, isCatalogHotel, validPhotoAttribution } from './HotelPhoto';
 

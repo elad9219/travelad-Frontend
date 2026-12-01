@@ -1,25 +1,25 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useNavigate, useParams } from 'react-router-dom';
-import SearchBar from '../../Components/SearchBar/SearchBar';
-import WeatherComponent from '../../Components/WeatherComponent/WeatherComponent';
-import MapComponent from '../../Components/MapComponent/MapComponent';
-import HotelComponent from '../../Components/HotelComponent/HotelComponent';
-import AttractionComponent from '../../Components/AttractionComponent/AttractionComponent';
-import FlightsComponent from '../../Components/FlightComponent/FlightComponent';
+import SearchBar from '../../components/SearchBar/SearchBar';
+import WeatherComponent from '../../components/WeatherComponent/WeatherComponent';
+import MapComponent from '../../components/MapComponent/MapComponent';
+import HotelComponent from '../../components/HotelComponent/HotelComponent';
+import AttractionComponent from '../../components/AttractionComponent/AttractionComponent';
+import FlightsComponent from '../../components/FlightComponent/FlightComponent';
 import DestinationLoading from './DestinationLoading';
 import CityPhoto from './CityPhoto';
 import axios from 'axios';
 import './PlaceDetails.css';
-import globals from '../../../utils/globals';
-import { City } from '../../../modal/City';
-import { getUserId } from '../../../utils/userIdentity';
-import { destinationLabel } from '../../../utils/cityPresentation';
+import globals from '../../utils/globals';
+import { City } from '../../models/City';
+import { getUserId } from '../../utils/userIdentity';
+import { destinationLabel } from '../../utils/cityPresentation';
 import ExpandablePanel, { ExpandablePanelName } from './ExpandablePanel';
 import {
   warmBackend,
   waitForBackend,
-} from '../../../utils/backendReadiness';
+} from '../../utils/backendReadiness';
 
 const PlaceDetails: React.FC = () => {
   const { cityName } = useParams<{ cityName: string }>();

@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useInRouterContext, useLocation } from 'react-router-dom';
-import { City } from '../../../modal/City';
-import { findCityPhoto } from '../../PlaceDetails/PlaceDetails/CityPhoto';
-import cityPhotos from '../../PlaceDetails/PlaceDetails/cityPhotoCatalog.json';
+import { City } from '../../models/City';
+import { findCityPhoto } from '../../pages/PlaceDetails/CityPhoto';
+import cityPhotos from '../../pages/PlaceDetails/cityPhotoCatalog.json';
 import destinationPhotos from './heroPhotoCatalog.json';
 import './HomeNavigation.css';
 

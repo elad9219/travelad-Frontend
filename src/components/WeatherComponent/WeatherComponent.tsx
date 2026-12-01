@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import axios from 'axios';
-import { Weather } from '../../../modal/Weather';
+import { Weather } from '../../models/Weather';
 import './WeatherComponent.css';
-import globals from '../../../utils/globals';
+import globals from '../../utils/globals';
 import { weatherAppearance } from './weatherAppearance';
 
 interface WeatherProps {

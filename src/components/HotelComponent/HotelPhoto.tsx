@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { HotelDto, HotelPhotoAttribution } from '../../../modal/Hotel';
+import { HotelDto, HotelPhotoAttribution } from '../../models/Hotel';
 import './HotelCatalog.css';
 
 export const isCatalogHotel = (hotel: HotelDto): boolean =>

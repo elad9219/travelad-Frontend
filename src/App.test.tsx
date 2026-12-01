@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { useParams as mockUseParams } from 'react-router-dom';
 import App from './App';
 
-jest.mock('./Components/PlaceDetails/PlaceDetails/PlaceDetails', () => ({
+jest.mock('./pages/PlaceDetails/PlaceDetails', () => ({
   __esModule: true,
   default: function RouteProbe() {
     const { cityName } = mockUseParams();

@@ -2,7 +2,7 @@ import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import axios from 'axios';
 import FlightsComponent from './FlightComponent';
-import globals from '../../../utils/globals';
+import globals from '../../utils/globals';
 
 jest.mock('axios', () => ({ get: jest.fn() }));
 

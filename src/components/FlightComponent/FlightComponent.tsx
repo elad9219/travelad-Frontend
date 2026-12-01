@@ -7,8 +7,8 @@ import {
   Flight,
   FlightSegment,
   IataMapping,
-} from '../../../modal/Flight';
-import globals from '../../../utils/globals';
+} from '../../models/Flight';
+import globals from '../../utils/globals';
 
 const SAME_ROUTE_MESSAGE = 'Origin and destination must differ.';
 

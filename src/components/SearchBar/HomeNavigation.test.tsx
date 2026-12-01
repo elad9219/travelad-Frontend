@@ -13,14 +13,14 @@ import {
 import axios from 'axios';
 import SearchBar from './SearchBar';
 import { selectHeroPhoto } from './HomeNavigation';
-import { findCityPhoto } from '../../PlaceDetails/PlaceDetails/CityPhoto';
+import { findCityPhoto } from '../../pages/PlaceDetails/CityPhoto';
 
 jest.mock('axios', () => ({
   get: jest.fn(),
   delete: jest.fn(),
 }));
 
-jest.mock('../../../utils/userIdentity', () => ({
+jest.mock('../../utils/userIdentity', () => ({
   getUserId: () => 'browser-id',
 }));
 

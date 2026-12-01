@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import globals from '../../../utils/globals';
-import { City } from '../../../modal/City';
-import PhotoAttributions from '../../Components/PhotoAttributions/PhotoAttributions';
+import globals from '../../utils/globals';
+import { City } from '../../models/City';
+import PhotoAttributions from '../../components/PhotoAttributions/PhotoAttributions';
 import catalog from './cityPhotoCatalog.json';
 import './CityPhoto.css';
 

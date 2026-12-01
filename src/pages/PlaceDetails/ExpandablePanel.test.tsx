@@ -6,20 +6,20 @@ import PlaceDetails from './PlaceDetails';
 
 jest.mock('axios', () => ({ get: jest.fn() }));
 
-jest.mock('../../../utils/backendReadiness', () => ({
+jest.mock('../../utils/backendReadiness', () => ({
   warmBackend: () => Promise.resolve(),
   waitForBackend: () => Promise.resolve(),
 }));
 
-jest.mock('../../Components/SearchBar/SearchBar', () => ({ onSearch }: any) => (
+jest.mock('../../components/SearchBar/SearchBar', () => ({ onSearch }: any) => (
   <button onClick={() => onSearch('Barcelona')}>Barcelona</button>
 ));
 
-jest.mock('../../Components/FlightComponent/FlightComponent', () => () => (
+jest.mock('../../components/FlightComponent/FlightComponent', () => () => (
   <input aria-label="Flight filter" defaultValue="" />
 ));
 
-jest.mock('../../Components/HotelComponent/HotelComponent', () => ({ onShowHotelOnMap }: any) => (
+jest.mock('../../components/HotelComponent/HotelComponent', () => ({ onShowHotelOnMap }: any) => (
   <button
     onClick={() => {
       onShowHotelOnMap('Hotel location');
@@ -34,17 +34,17 @@ jest.mock('../../Components/HotelComponent/HotelComponent', () => ({ onShowHotel
   </button>
 ));
 
-jest.mock('../../Components/AttractionComponent/AttractionComponent', () => () => (
+jest.mock('../../components/AttractionComponent/AttractionComponent', () => () => (
   <div>Attraction results</div>
 ));
 
-jest.mock('../../Components/WeatherComponent/WeatherComponent', () => () => null);
+jest.mock('../../components/WeatherComponent/WeatherComponent', () => () => null);
 
-jest.mock('../../Components/MapComponent/MapComponent', () => ({ query }: any) => (
+jest.mock('../../components/MapComponent/MapComponent', () => ({ query }: any) => (
   <div role="region" aria-label="Map">{query}</div>
 ));
 
-jest.mock('../../Components/Loader/Loader', () => () => null);
+jest.mock('../../components/Loader/Loader', () => () => null);
 
 beforeEach(() => {
   // JSDOM does not implement the native dialog lifecycle.

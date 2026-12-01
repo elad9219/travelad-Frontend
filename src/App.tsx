@@ -4,8 +4,8 @@ import {
   Routes,
   Route,
 } from 'react-router-dom';
-import PlaceDetails from './Components/PlaceDetails/PlaceDetails/PlaceDetails';
-import DemoFooter from './Components/Components/DemoFooter/DemoFooter';
+import PlaceDetails from './pages/PlaceDetails/PlaceDetails';
+import DemoFooter from './components/DemoFooter/DemoFooter';
 
 const App: React.FC = () => (
   <BrowserRouter>

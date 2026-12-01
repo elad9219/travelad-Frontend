@@ -22,13 +22,13 @@ jest.mock('axios', () => ({
   get: jest.fn(),
 }));
 
-jest.mock('../../../utils/backendReadiness', () => ({
+jest.mock('../../utils/backendReadiness', () => ({
   warmBackend: () => Promise.resolve(),
   waitForBackend: () => Promise.resolve(),
 }));
 
 jest.mock(
-  '../../Components/SearchBar/SearchBar',
+  '../../components/SearchBar/SearchBar',
   () => ({ onSearch }: any) => (
     <button onClick={() => onSearch('Barcelona, Catalonia, Spain')}>
       Barcelona
@@ -37,7 +37,7 @@ jest.mock(
 );
 
 jest.mock(
-  '../../Components/WeatherComponent/WeatherComponent',
+  '../../components/WeatherComponent/WeatherComponent',
   () => ({ city, displayName }: any) => {
     mockWeather(city, displayName);
 
@@ -46,7 +46,7 @@ jest.mock(
 );
 
 jest.mock(
-  '../../Components/HotelComponent/HotelComponent',
+  '../../components/HotelComponent/HotelComponent',
   () => ({ cityName, countryName }: any) => {
     mockHotels(cityName, countryName);
 
@@ -55,22 +55,22 @@ jest.mock(
 );
 
 jest.mock(
-  '../../Components/FlightComponent/FlightComponent',
+  '../../components/FlightComponent/FlightComponent',
   () => () => null
 );
 
 jest.mock(
-  '../../Components/AttractionComponent/AttractionComponent',
+  '../../components/AttractionComponent/AttractionComponent',
   () => () => null
 );
 
 jest.mock(
-  '../../Components/MapComponent/MapComponent',
+  '../../components/MapComponent/MapComponent',
   () => () => null
 );
 
 jest.mock(
-  '../../Components/Loader/Loader',
+  '../../components/Loader/Loader',
   () => () => null
 );
 

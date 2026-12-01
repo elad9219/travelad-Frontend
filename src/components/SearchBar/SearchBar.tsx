@@ -8,12 +8,12 @@ import React, {
 } from 'react';
 import axios from 'axios';
 import './SearchBar.css';
-import globals from '../../../utils/globals';
+import globals from '../../utils/globals';
 import { getCitySuggestions, normalizeCitySearch } from './citySuggestions';
-import { getUserId } from '../../../utils/userIdentity';
-import { cityLabel } from '../../../utils/cityPresentation';
+import { getUserId } from '../../utils/userIdentity';
+import { cityLabel } from '../../utils/cityPresentation';
 import HomeNavigation from './HomeNavigation';
-import { City } from '../../../modal/City';
+import { City } from '../../models/City';
 
 interface SearchBarProps {
   onSearch: (city: string) => void;
