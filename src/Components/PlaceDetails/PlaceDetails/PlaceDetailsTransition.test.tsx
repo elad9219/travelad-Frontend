@@ -105,6 +105,15 @@ test('never renders a new city with coordinates or country from the previous cit
 
   await screen.findByTestId('weather');
 
+  expect(mockWeather).toHaveBeenCalledWith(
+    'Paris',
+    'Paris, France'
+  );
+
+  expect(
+    screen.getByText('Paris, France')
+  ).toBeInTheDocument();
+
   fireEvent.click(
     screen.getByRole('button', { name: 'Barcelona' })
   );
@@ -128,6 +137,15 @@ test('never renders a new city with coordinates or country from the previous cit
     barcelona,
     'Spain'
   );
+
+  expect(mockWeather).toHaveBeenCalledWith(
+    '41.38,2.16',
+    'Barcelona, Spain'
+  );
+
+  expect(
+    screen.getByText('Barcelona, Spain')
+  ).toBeInTheDocument();
 
   expect(get).toHaveBeenCalledTimes(2);
 });

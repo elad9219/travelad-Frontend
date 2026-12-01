@@ -7,7 +7,7 @@ import MapComponent from '../../Components/MapComponent/MapComponent';
 import HotelComponent from '../../Components/HotelComponent/HotelComponent';
 import AttractionComponent from '../../Components/AttractionComponent/AttractionComponent';
 import FlightsComponent from '../../Components/FlightComponent/FlightComponent';
-import Loader from '../../Components/Loader/Loader';
+import DestinationLoading from './DestinationLoading';
 import CityPhoto from './CityPhoto';
 import axios from 'axios';
 import './PlaceDetails.css';
@@ -205,6 +205,16 @@ const PlaceDetails: React.FC = () => {
     ? requestedCity
     : place?.name || requestedCity;
 
+  const displayDestination = requestedCity.includes(',')
+    ? cityLabel(requestedCity)
+    : cityLabel(
+        place?.address?.includes(',')
+          ? place.address
+          : [place?.name || requestedCity, place?.country]
+              .filter(Boolean)
+              .join(', ')
+      );
+
   const togglePanel = (name: ExpandablePanelName) => {
     setExpandedPanel(
       previous => previous === name ? null : name
@@ -244,20 +254,15 @@ const PlaceDetails: React.FC = () => {
       />
 
       {loading && (
-        <div
-          role="status"
-          style={{ marginTop: '20px' }}
-        >
-          <Loader />
-
-          <p>
-            {slowSearch && waitingForBackend
+        <DestinationLoading
+          message={
+            slowSearch && waitingForBackend
               ? 'Waiting for the demo server to become available. This may take up to a minute.'
               : slowSearch
                 ? 'This search is taking longer than usual. Please wait.'
-                : 'Loading place details...'}
-          </p>
-        </div>
+                : 'Loading place details...'
+          }
+        />
       )}
 
       {error && (
@@ -281,7 +286,10 @@ const PlaceDetails: React.FC = () => {
           <div className="grid-item place-image-container">
             <CityPhoto
               key={`${requestedCity}-${place.placeId}`}
-              place={place}
+              place={{
+                ...place,
+                address: displayDestination,
+              }}
             />
           </div>
 
@@ -292,11 +300,7 @@ const PlaceDetails: React.FC = () => {
           <div className="grid-item weather-component-container">
             <WeatherComponent
               city={weatherDestination}
-              displayName={
-                requestedCity.includes(',')
-                  ? cityLabel(requestedCity)
-                  : undefined
-              }
+              displayName={displayDestination}
             />
           </div>
 
