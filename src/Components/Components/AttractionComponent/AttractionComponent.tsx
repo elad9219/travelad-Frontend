@@ -291,7 +291,7 @@ const AttractionComponent: React.FC<AttractionComponentProps> = ({
     <section
       className="attractions-container"
       aria-label={`Attractions in ${city.split(',')[0].trim()}`}
-      aria-busy={loading}
+      aria-busy={loading ? undefined : false}
     >
       <header className="attractions-header">
         <h2 className="attractions-title">
@@ -326,6 +326,14 @@ const AttractionComponent: React.FC<AttractionComponentProps> = ({
         </p>
       </header>
 
+      <div role="status" aria-atomic="true">
+        {loading && (
+          <p className="attractions-message">
+            Finding attractions and photos. New destinations may take a little longer.
+          </p>
+        )}
+      </div>
+
       {current && result.error && (
         <div role="alert" className="attractions-message">
           <p>Attractions are temporarily unavailable.</p>
@@ -351,6 +359,7 @@ const AttractionComponent: React.FC<AttractionComponentProps> = ({
 
       <div
         className="attractions-grid"
+        aria-busy={loading}
         ref={gridRef}
         style={{
           gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
