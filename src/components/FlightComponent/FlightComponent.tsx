@@ -156,16 +156,18 @@ const rankFlights = (flights: Flight[], sort: FlightSort): Flight[] => {
   return [...flights].sort((a, b) => rank(a) - rank(b) || 0);
 };
 
-const renderCarrierLogo = (
-  carrierCode: string,
-  logoUrl?: string
-): JSX.Element => {
-  if (logoUrl) {
+const CarrierLogo = ({ carrierCode, logoUrl }: {
+  carrierCode: string;
+  logoUrl?: string;
+}): JSX.Element => {
+  const [failedUrl, setFailedUrl] = useState<string>();
+  if (logoUrl && logoUrl !== failedUrl) {
     return (
       <img
         src={logoUrl}
         alt={carrierCode}
         className="carrier-logo"
+        onError={() => setFailedUrl(logoUrl)}
       />
     );
   }
@@ -582,11 +584,13 @@ const FlightsComponent: React.FC<{ city: string }> = ({ city }) => {
       <div className="summary-row">
         <div className="summary-left">
           <div className="carrier-logo-container">
-            {leg[0].carrierCode &&
-              renderCarrierLogo(
-                leg[0].carrierCode,
-                leg[0].airlineLogoUrl
-              )}
+            {leg[0].carrierCode && (
+              <CarrierLogo
+                key={`${leg[0].carrierCode}:${leg[0].airlineLogoUrl || ''}`}
+                carrierCode={leg[0].carrierCode}
+                logoUrl={leg[0].airlineLogoUrl}
+              />
+            )}
           </div>
 
           <div className="route-container">

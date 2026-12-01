@@ -31,6 +31,17 @@ const respond = (flights: unknown[], names: unknown[] = []) => {
 
 beforeEach(() => jest.clearAllMocks());
 
+test('a failed airline logo is replaced by its carrier code', async () => {
+  const flight = offer('2027-03-14T02:30:00');
+  respond([{ ...flight, segments: [{ ...flight.segments[0], airlineLogoUrl: 'https://example.com/logo.png' }] }]);
+  render(<FlightsComponent city="London" />);
+
+  const logo = await screen.findByRole('img', { name: 'LY' });
+  fireEvent.error(logo);
+  expect(screen.queryByRole('img', { name: 'LY' })).not.toBeInTheDocument();
+  expect(screen.getByText('LY')).toBeVisible();
+});
+
 test('airport names are readable in expanded details without hovering', async () => {
   respond([offer('2027-03-14T02:30:00')], [
     { 'AIRPORT CODE': 'TLV', 'FULL NAME': 'Ben Gurion International Airport' },
