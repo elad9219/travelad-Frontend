@@ -425,10 +425,14 @@ test('passes the full selected city identity without guessing from the name', as
   fireEvent.change(focusInput(), { target: { value: 'Paris' } });
 
   fireEvent.click(await screen.findByRole('button', {
-    name: 'Paris, United States',
+    name: 'Paris, Texas, USA',
   }));
 
   expect(search).toHaveBeenCalledWith('Paris, Texas, United States');
+  const input = screen.getByRole('textbox', { name: 'City name' });
+  expect(input).toHaveValue('Paris, Texas, USA');
+  fireEvent.submit(input.closest('form')!);
+  expect(search).toHaveBeenLastCalledWith('Paris, Texas, United States');
 });
 
 test('ignores a late city index result after the user types a different query', async () => {

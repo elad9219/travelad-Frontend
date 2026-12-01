@@ -14,7 +14,7 @@ import './PlaceDetails.css';
 import globals from '../../../utils/globals';
 import { City } from '../../../modal/City';
 import { getUserId } from '../../../utils/userIdentity';
-import { cityLabel } from '../../../utils/cityPresentation';
+import { destinationLabel } from '../../../utils/cityPresentation';
 import ExpandablePanel, { ExpandablePanelName } from './ExpandablePanel';
 import {
   warmBackend,
@@ -205,15 +205,7 @@ const PlaceDetails: React.FC = () => {
     ? requestedCity
     : place?.name || requestedCity;
 
-  const displayDestination = requestedCity.includes(',')
-    ? cityLabel(requestedCity)
-    : cityLabel(
-        place?.address?.includes(',')
-          ? place.address
-          : [place?.name || requestedCity, place?.country]
-              .filter(Boolean)
-              .join(', ')
-      );
+  const displayDestination = destinationLabel(requestedCity, place);
 
   const togglePanel = (name: ExpandablePanelName) => {
     setExpandedPanel(
