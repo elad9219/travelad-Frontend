@@ -139,7 +139,7 @@ test('submits trimmed city names without altering reserved characters', () => {
   expect(search).toHaveBeenCalledWith('A+B%20C');
 });
 
-test.each([' ', 'x'.repeat(121), 'Paris\u0001probe'])(
+test.each([' ', 'x'.repeat(121), 'Paris\u0001probe', '*^#', '123', '\u200b'])(
   'invalid input does not invoke search: %s',
   value => {
     const search = jest.fn();

@@ -14,6 +14,7 @@ import { getUserId } from '../../utils/userIdentity';
 import { cityLabel } from '../../utils/cityPresentation';
 import HomeNavigation from './HomeNavigation';
 import { City } from '../../models/City';
+import { validCity, CITY_INPUT_MESSAGE } from '../../utils/cityInput';
 
 interface SearchBarProps {
   onSearch: (city: string) => void;
@@ -30,7 +31,8 @@ const popularCities = [
   'Rome',
 ];
 
-const validCity = (value: unknown): value is string =>
+// Legacy history entries remain visible and removable.
+const validHistoryEntry = (value: unknown): value is string =>
   typeof value === 'string' &&
   value.length <= 120 &&
   Boolean(value.trim()) &&
@@ -194,7 +196,7 @@ const SearchBar: React.FC<SearchBarProps> = ({
 
         if (
           !Array.isArray(response.data) ||
-          !response.data.every(validCity)
+          !response.data.every(validHistoryEntry)
         ) {
           throw new Error('Invalid history response');
         }
@@ -240,7 +242,7 @@ const SearchBar: React.FC<SearchBarProps> = ({
 
   const selectCity = (value: string) => {
     if (!validCity(value)) {
-      setInputError('Enter a city name of up to 120 characters.');
+      setInputError(CITY_INPUT_MESSAGE);
       return;
     }
 

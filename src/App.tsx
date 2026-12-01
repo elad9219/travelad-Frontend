@@ -18,6 +18,16 @@ const App: React.FC = () => (
         path="/"
         element={<PlaceDetails />}
       />
+      <Route
+        path="*"
+        element={
+          <main className="place-details-container">
+            <h1>Page not found</h1>
+            <p>Choose a destination from the home page.</p>
+            <a href="/">Return to Travelad</a>
+          </main>
+        }
+      />
     </Routes>
 
     <DemoFooter />

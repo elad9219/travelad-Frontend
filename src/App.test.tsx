@@ -34,3 +34,10 @@ test('routes an encoded city URL to the place details screen', () => {
     screen.getByRole('heading', { name: 'New York' })
   ).toBeInTheDocument();
 });
+
+test('unknown paths offer a way back to the home page', () => {
+  window.history.replaceState({}, '', '/unknown/page');
+  render(<App />);
+  expect(screen.getByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Return to Travelad' })).toHaveAttribute('href', '/');
+});

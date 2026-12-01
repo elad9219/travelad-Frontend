@@ -28,9 +28,10 @@ interface ErrorBoundaryProps {
     render() {
         if (this.state.hasError) {
         return (
-            <div className="error-boundary">
+            <div className="error-boundary" role="alert">
             <h2>Something went wrong.</h2>
-            <p>{this.state.error && this.state.error.toString()}</p>
+            <p>Travelad could not display this page. Please try again.</p>
+                <a href="/">Return to Travelad</a>
             </div>
         );
         }
@@ -39,4 +40,3 @@ interface ErrorBoundaryProps {
 }
 
 export default ErrorBoundary;
-

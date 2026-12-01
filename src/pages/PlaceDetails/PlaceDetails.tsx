@@ -15,6 +15,8 @@ import globals from '../../utils/globals';
 import { City } from '../../models/City';
 import { getUserId } from '../../utils/userIdentity';
 import { destinationLabel } from '../../utils/cityPresentation';
+import { validCity, CITY_INPUT_MESSAGE } from '../../utils/cityInput';
+import { readCity } from '../../utils/readCity';
 import ExpandablePanel, { ExpandablePanelName } from './ExpandablePanel';
 import {
   warmBackend,
@@ -74,6 +76,13 @@ const PlaceDetails: React.FC = () => {
     setLoading(Boolean(city));
     setWaitingForBackend(Boolean(city));
 
+    if (cityName !== undefined && !validCity(cityName)) {
+      setError(CITY_INPUT_MESSAGE);
+      setLoading(false);
+      setWaitingForBackend(false);
+      return () => controller.abort();
+    }
+
     if (!city) {
       return () => controller.abort();
     }
@@ -128,23 +137,11 @@ const PlaceDetails: React.FC = () => {
           return;
         }
 
-        const data = response.data;
+        const result = readCity(response.data);
 
-        if (
-          !data ||
-          typeof data.placeId !== 'string' ||
-          !data.placeId.trim() ||
-          data.placeId.startsWith('unknown_') ||
-          typeof data.name !== 'string' ||
-          !data.name.trim()
-        ) {
+        if (!result) {
           throw new Error('Place details are unavailable');
         }
-
-        const result: City = {
-          ...data,
-          address: data.address || data.name,
-        };
 
         // Keep only successful results and bound the in-memory cache.
         if (cache.current.size >= 20) {
@@ -160,7 +157,7 @@ const PlaceDetails: React.FC = () => {
         setResolvedPlace({ city, data: result });
 
         if (city.includes(',')) {
-          setMapQuery(`place_id:${data.placeId}`);
+          setMapQuery(`place_id:${result.placeId}`);
         }
 
         setHistoryRevision(previous => previous + 1);
@@ -190,7 +187,7 @@ const PlaceDetails: React.FC = () => {
   const handleSearchSubmit = (value: string) => {
     const city = value.trim();
 
-    if (!city) {
+    if (!validCity(city)) {
       return;
     }
 
@@ -264,12 +261,12 @@ const PlaceDetails: React.FC = () => {
         >
           <p className="error-message">{error}</p>
 
-          <button
+          {validCity(cityName) && <button
             type="button"
             onClick={() => setAttempt(previous => previous + 1)}
           >
             Try again
-          </button>
+          </button>}
         </div>
       )}
 

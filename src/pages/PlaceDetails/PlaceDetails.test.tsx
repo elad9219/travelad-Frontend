@@ -114,6 +114,14 @@ test('qualified direct routes keep the chosen city in all cards', async () => {
   expect(get.mock.calls[0][1].params.city).toBe(query);
 });
 
+test('invalid direct route does not start a destination request', async () => {
+  show('/' + encodeURIComponent('*^#'));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Enter a city name');
+  expect(get).not.toHaveBeenCalled();
+  expect(waitForBackend).not.toHaveBeenCalled();
+  expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+});
+
 test('loads a direct route once in Strict Mode without a duplicate history write', async () => {
   get.mockResolvedValue({ data: place('Tokyo') });
 
@@ -213,6 +221,10 @@ test('a failed request is not replayed automatically and can be retried manually
 test.each([
   { name: 'Tokyo', placeId: 'unknown_Tokyo' },
   { name: 'Tokyo' },
+  { ...place('Tokyo'), address: 123 },
+  { ...place('Tokyo'), country: {} },
+  { ...place('Tokyo'), latitude: 91 },
+  { ...place('Tokyo'), photoAttributions: [{}] },
   null,
 ])('does not cache unavailable or malformed data: %j', async data => {
   get.mockResolvedValueOnce({ data })

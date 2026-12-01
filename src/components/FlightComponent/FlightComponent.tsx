@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useId } from 'react';
 import axios from 'axios';
+import { validCity, MAX_CITY_LENGTH } from '../../utils/cityInput';
 import Loader from '../Loader/Loader';
 import './FlightComponent.css';
 import {
@@ -490,8 +491,8 @@ const FlightsComponent: React.FC<{ city: string }> = ({ city }) => {
   const validateForm = (): string[] => {
     const invalid: string[] = [];
 
-    if (!advancedParams.origin.trim()) invalid.push('origin');
-    if (!advancedParams.destination.trim()) invalid.push('destination');
+    if (!validCity(advancedParams.origin)) invalid.push('origin');
+    if (!validCity(advancedParams.destination)) invalid.push('destination');
 
     if (
       advancedParams.origin.trim().toLowerCase() ===
@@ -923,6 +924,7 @@ const FlightsComponent: React.FC<{ city: string }> = ({ city }) => {
               id={`${formId}-origin`}
               aria-invalid={invalidFields.includes('origin')}
               name="origin"
+              maxLength={MAX_CITY_LENGTH}
               value={advancedParams.origin}
               onChange={handleAdvancedParamsChange}
             />
@@ -939,6 +941,7 @@ const FlightsComponent: React.FC<{ city: string }> = ({ city }) => {
               id={`${formId}-destination`}
               aria-invalid={invalidFields.includes('destination')}
               name="destination"
+              maxLength={MAX_CITY_LENGTH}
               value={advancedParams.destination}
               onChange={handleAdvancedParamsChange}
             />
