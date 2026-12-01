@@ -38,10 +38,10 @@ const validDate = (value: string): boolean => {
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 };
 
-const nextDay = (value: string): string => {
+const nextDay = (value: string, days = 1): string => {
   if (!validDate(value)) return '';
   const date = new Date(`${value}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + 1);
+  date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
 };
 
@@ -231,10 +231,10 @@ const HotelComponent: React.FC<HotelComponentProps> = ({ cityName, countryName, 
 
   const handleAdvancedSearch = () => {
     const invalid: string[] = [];
-    if (!validDate(searchParams.checkInDate) || searchParams.checkInDate < localDate()) {
+    if (!validDate(searchParams.checkInDate) || searchParams.checkInDate < localDate() || searchParams.checkInDate > nextDay(localDate(), 364)) {
       invalid.push('checkInDate');
     }
-    if (!validDate(searchParams.checkOutDate) || searchParams.checkOutDate <= searchParams.checkInDate) {
+    if (!validDate(searchParams.checkOutDate) || searchParams.checkOutDate <= searchParams.checkInDate || searchParams.checkOutDate > maxCheckoutDate) {
       invalid.push('checkOutDate');
     }
     if (!/^[1-9]$/.test(searchParams.adults)) invalid.push('adults');
@@ -269,6 +269,7 @@ const HotelComponent: React.FC<HotelComponentProps> = ({ cityName, countryName, 
     Date.parse(`${appliedSearchParams.checkInDate}T00:00:00Z`)
   ) / 86400000));
   const minCheckoutDate = nextDay(searchParams.checkInDate) || nextDay(localDate());
+  const maxCheckoutDate = [nextDay(localDate(), 365), nextDay(searchParams.checkInDate, 30)].filter(Boolean).sort()[0];
   const orderedHotels = hotels.map((hotel, index) => ({ hotel, index }));
   if (sortOrder !== 'recommended') {
     orderedHotels.sort((a, b) => {
@@ -360,7 +361,7 @@ const HotelComponent: React.FC<HotelComponentProps> = ({ cityName, countryName, 
             <label htmlFor={`${formId}-checkInDate`}>Check-In:</label>
             <input
               type="date" id={`${formId}-checkInDate`} name="checkInDate"
-              min={localDate()} value={searchParams.checkInDate}
+              min={localDate()} max={nextDay(localDate(), 364)} value={searchParams.checkInDate}
               aria-invalid={invalidFields.includes('checkInDate')}
               onChange={handleSearchParamsChange}
             />
@@ -369,7 +370,7 @@ const HotelComponent: React.FC<HotelComponentProps> = ({ cityName, countryName, 
             <label htmlFor={`${formId}-checkOutDate`}>Check-Out:</label>
             <input
               type="date" id={`${formId}-checkOutDate`} name="checkOutDate"
-              min={minCheckoutDate} value={searchParams.checkOutDate}
+              min={minCheckoutDate} max={maxCheckoutDate} value={searchParams.checkOutDate}
               aria-invalid={invalidFields.includes('checkOutDate')}
               onChange={handleSearchParamsChange}
             />
@@ -389,7 +390,7 @@ const HotelComponent: React.FC<HotelComponentProps> = ({ cityName, countryName, 
           </div>
           <button type="submit" className="advanced-search-btn">Search</button>
           {invalidFields.length > 0 && (
-            <p role="alert">Enter valid dates and between 1 and 9 guests. Check-out must follow check-in.</p>
+            <p role="alert">Enter valid dates within the next 365 days and between 1 and 9 guests. Stays must be between 1 and 30 nights.</p>
           )}
         </form>
       )}

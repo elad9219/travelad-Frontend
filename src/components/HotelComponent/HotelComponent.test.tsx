@@ -6,6 +6,11 @@ import HotelComponent from './HotelComponent';
 jest.mock('axios', () => ({ get: jest.fn() }));
 
 const get = axios.get as jest.Mock;
+const futureDate = (days: number) => {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+};
 const realAxios = jest.requireActual('axios/dist/node/axios.cjs');
 const hotel = {
   name: 'Example Hotel',
@@ -92,7 +97,7 @@ function fillAdvanced(values: Record<string, string | undefined> = {}) {
     fireEvent.click(screen.getByRole('button', { name: 'Advanced Search' }));
   }
   const fields = {
-    'Check-In:': '2099-06-01', 'Check-Out:': '2099-06-04', 'Guests (1-9):': '2',
+    'Check-In:': futureDate(10), 'Check-Out:': futureDate(13), 'Guests (1-9):': '2',
     ...values,
   };
   Object.entries(fields).forEach(([label, value]) => {
@@ -184,12 +189,12 @@ test('editing the draft during a request does not change result dates or guests'
   submit();
   await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
   fireEvent.change(screen.getByLabelText('Guests (1-9):'), { target: { value: '9' } });
-  fireEvent.change(screen.getByLabelText('Check-Out:'), { target: { value: '2099-06-09' } });
+  fireEvent.change(screen.getByLabelText('Check-Out:'), { target: { value: futureDate(18) } });
   await act(async () => advanced.resolve({ data: [hotel] }));
   fireEvent.click(screen.getByRole('button', { name: 'Details for Example Hotel' }));
   expect(screen.getByText('3 nights')).toBeInTheDocument();
   expect(screen.getByText(/Guests:/).parentElement).toHaveTextContent('Guests: 2');
-  expect(screen.getByText(/Dates:/).parentElement).toHaveTextContent('01/06/2099 - 04/06/2099');
+  expect(screen.getByText(/Dates:/).parentElement).toHaveTextContent(`${futureDate(10).split('-').reverse().join('/')} - ${futureDate(13).split('-').reverse().join('/')}`);
 });
 
 test('clearing check-in does not crash and blocks an invalid submission', async () => {
@@ -205,8 +210,10 @@ test('clearing check-in does not crash and blocks an invalid submission', async 
 test.each([
   { 'Check-In:': '2000-01-01' },
   { 'Check-Out:': '' },
-  { 'Check-Out:': '2099-06-01' },
-  { 'Check-Out:': '2099-05-31' },
+  { 'Check-Out:': futureDate(10) },
+  { 'Check-Out:': futureDate(9) },
+  { 'Check-Out:': futureDate(41) },
+  { 'Check-Out:': futureDate(366) },
   { 'Guests (1-9):': '' },
 ])('invalid form input does not dispatch another request: %j', async values => {
   show('Paris');

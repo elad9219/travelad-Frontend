@@ -15,6 +15,12 @@ jest.mock('axios', () => ({ get: jest.fn() }));
 const get = axios.get as jest.Mock;
 const search = jest.fn();
 
+const futureDate = (days: number) => {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+};
+
 const segment = (origin = 'TLV', destination = 'PAR') => ({
   origin,
   destination,
@@ -56,8 +62,8 @@ function fillAdvanced(
   const fields = {
     'Origin:': 'Tel Aviv',
     'Destination:': 'Paris',
-    'Depart Date:': '2099-06-01',
-    'Return Date:': '2099-06-08',
+    'Depart Date:': futureDate(10),
+    'Return Date:': futureDate(17),
     'Adults:': '2',
     ...values,
   };
@@ -265,7 +271,9 @@ test('one-way submissions omit the return date and preserve the city name', asyn
 test.each([
   { 'Destination:': '' },
   { 'Depart Date:': '2000-01-01' },
-  { 'Return Date:': '2099-05-01' },
+  { 'Return Date:': futureDate(9) },
+  { 'Depart Date:': futureDate(366) },
+  { 'Return Date:': futureDate(366) },
   { 'Origin:': 'Paris' },
   { 'Adults:': '' },
 ])(

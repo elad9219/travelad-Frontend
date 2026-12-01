@@ -207,6 +207,12 @@ const defaultAdvancedParams = (city: string): AdvancedSearchParams => {
   };
 };
 
+const latestTravelDate = (): string => {
+  const date = new Date();
+  date.setDate(date.getDate() + 365);
+  return localDate(date);
+};
+
 const validDate = (value: string): boolean => {
   if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value)) return false;
 
@@ -503,7 +509,8 @@ const FlightsComponent: React.FC<{ city: string }> = ({ city }) => {
 
     if (
       !validDate(advancedParams.departDate) ||
-      advancedParams.departDate < localDate()
+      advancedParams.departDate < localDate() ||
+      advancedParams.departDate > latestTravelDate()
     ) {
       invalid.push('departDate');
     }
@@ -511,7 +518,8 @@ const FlightsComponent: React.FC<{ city: string }> = ({ city }) => {
     if (
       advancedParams.flightType === 'roundTrip' &&
       (!validDate(advancedParams.returnDate) ||
-        advancedParams.returnDate < advancedParams.departDate)
+        advancedParams.returnDate < advancedParams.departDate ||
+        advancedParams.returnDate > latestTravelDate())
     ) {
       invalid.push('returnDate');
     }
@@ -959,6 +967,7 @@ const FlightsComponent: React.FC<{ city: string }> = ({ city }) => {
               aria-invalid={invalidFields.includes('departDate')}
               name="departDate"
               min={localDate()}
+              max={latestTravelDate()}
               value={advancedParams.departDate}
               onChange={handleAdvancedParamsChange}
             />
@@ -979,6 +988,7 @@ const FlightsComponent: React.FC<{ city: string }> = ({ city }) => {
                 value={advancedParams.returnDate}
                 onChange={handleAdvancedParamsChange}
                 min={advancedParams.departDate || localDate()}
+                max={latestTravelDate()}
               />
             </div>
           )}
@@ -1038,7 +1048,7 @@ const FlightsComponent: React.FC<{ city: string }> = ({ city }) => {
 
       {invalidFields.length > 0 && showAdvancedSearch && (
         <p role="alert">
-          Check the highlighted cities, dates and passenger count.
+          Check the highlighted cities, dates and passenger count. Travel dates must be within the next 365 days.
         </p>
       )}
 
