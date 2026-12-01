@@ -4,6 +4,7 @@ import globals from '../../utils/globals';
 import { City } from '../../models/City';
 import PhotoAttributions from '../../components/PhotoAttributions/PhotoAttributions';
 import catalog from './cityPhotoCatalog.json';
+import { isUnitedStates, usState } from '../../utils/cityPresentation';
 import './CityPhoto.css';
 
 type CityPhotoEntry = {
@@ -25,7 +26,16 @@ const normalize = (value: string) =>
     .trim()
     .toLowerCase();
 
-export function findCityPhoto(place: City): CityPhotoEntry | undefined {
+const usPhotoStates: Record<string, string> = {
+  'new-york': 'New York', 'san-francisco': 'California', chicago: 'Illinois',
+  'las-vegas': 'Nevada', boston: 'Massachusetts', 'los-angeles': 'California',
+  miami: 'Florida', seattle: 'Washington', philadelphia: 'Pennsylvania',
+  houston: 'Texas', dallas: 'Texas', denver: 'Colorado', atlanta: 'Georgia',
+  honolulu: 'Hawaii', 'san-diego': 'California', 'orlando-florida': 'Florida',
+  'new-orleans': 'Louisiana',
+};
+
+export function findCityPhoto(place: City, destination?: string): CityPhotoEntry | undefined {
   const city = normalize((place.name || '').split(',')[0]);
 
   const country = normalize(
@@ -34,11 +44,14 @@ export function findCityPhoto(place: City): CityPhotoEntry | undefined {
     ''
   );
 
-  return catalog.find(
-    entry =>
-      entry.cities.includes(city) &&
-      entry.countries.includes(country)
-  );
+  const parts = (destination || place.address || '').split(',').map(part => part.trim());
+  const state = parts.length >= 3 && isUnitedStates(parts[parts.length - 1])
+    ? usState(parts[parts.length - 2]) : undefined;
+
+  return catalog.find(entry => entry.cities.includes(city) &&
+    (entry.countries.includes(country) ||
+      (isUnitedStates(country) && entry.countries.some(isUnitedStates))) &&
+    (!usPhotoStates[entry.key] || state === usPhotoStates[entry.key]));
 }
 
 const remotePhoto = (value?: string) => {
@@ -109,7 +122,9 @@ function validPhoto(value: unknown): ProviderPhoto | undefined {
   return p;
 }
 
-export default function CityPhoto({ place }: { place: City }) {
+export default function CityPhoto({ place, displayName, destination }: {
+  place: City; displayName?: string; destination?: string;
+}) {
   const { cityName } = useParams<{ cityName: string }>();
 
   const requestedCity = cityName?.trim() || place.name || '';
@@ -117,7 +132,7 @@ export default function CityPhoto({ place }: { place: City }) {
   const [failed, setFailed] = useState<Set<string>>(new Set());
   const [photo, setPhoto] = useState<ProviderPhoto>();
 
-  const entry = findCityPhoto(place);
+  const entry = findCityPhoto(place, destination);
 
   const local = entry
     ? `${process.env.PUBLIC_URL || ''}/city-images/${entry.key}.webp`
@@ -212,7 +227,7 @@ export default function CityPhoto({ place }: { place: City }) {
       ? photo
       : undefined;
 
-  const label = place.address || place.name || 'Unknown address';
+  const label = displayName || place.address || place.name || 'Unknown address';
 
   return (
     <div className="place-image city-photo">

@@ -72,11 +72,13 @@ test('home link resets the search while preserving history and the browser ident
     screen.getByRole('button', { name: 'Explore Paris' })
   );
 
-  expect(screen.getByTestId('path')).toHaveTextContent('/Paris');
+  expect(screen.getByTestId('path')).toHaveTextContent(
+    '/Paris%2C%20Ile-de-France%2C%20France'
+  );
 
   const input = screen.getByRole('textbox', { name: 'City name' });
 
-  expect(input).toHaveValue('Paris');
+  expect(input).toHaveValue('Paris, France');
 
   fireEvent.click(
     screen.getByRole('link', { name: 'Travelad home' })

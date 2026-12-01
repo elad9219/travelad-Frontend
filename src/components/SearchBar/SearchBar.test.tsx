@@ -182,7 +182,7 @@ test('history failures do not block searching and allow a manual reload', async 
   await screen.findByText(/Recent searches are temporarily unavailable/);
 
   fireEvent.click(screen.getByRole('button', { name: 'Explore Paris' }));
-  expect(search).toHaveBeenCalledWith('Paris');
+  expect(search).toHaveBeenCalledWith('Paris, Ile-de-France, France');
 
   fireEvent.click(screen.getByRole('button', {
     name: 'Reload recent searches',
@@ -198,6 +198,23 @@ test('history failures do not block searching and allow a manual reload', async 
   expect(
     await screen.findByRole('button', { name: 'Rome', exact: true })
   ).toBeInTheDocument();
+});
+
+test.each([
+  ['London', 'London, England, United Kingdom', 'London, United Kingdom'],
+  ['Paris', 'Paris, Ile-de-France, France', 'Paris, France'],
+  ['New York', 'New York City, New York, United States', 'New York City, New York, USA'],
+  ['Cape Town', 'Cape Town, Western Cape, South Africa', 'Cape Town, South Africa'],
+  ['Rome', 'Rome, Lazio, Italy', 'Rome, Italy'],
+])('popular shortcut %s selects the qualified city', async (label, query, display) => {
+  const search = jest.fn();
+  render(<SearchBar onSearch={search} />);
+
+  await waitFor(() => expect(get).toHaveBeenCalledTimes(1));
+  fireEvent.click(screen.getByRole('button', { name: `Explore ${label}` }));
+
+  expect(search).toHaveBeenCalledWith(query);
+  expect(screen.getByRole('textbox', { name: 'City name' })).toHaveValue(display);
 });
 
 test('catalog suggestions have no removal action unless they are in history', async () => {

@@ -17,6 +17,8 @@ import { getUserId } from '../../utils/userIdentity';
 import { destinationLabel } from '../../utils/cityPresentation';
 import { validCity, CITY_INPUT_MESSAGE } from '../../utils/cityInput';
 import { readCity } from '../../utils/readCity';
+import { resolveDestinationQuery } from '../../components/SearchBar/citySuggestions';
+import { matchesSelectedState, placeCoordinates } from '../../utils/destinationIdentity';
 import ExpandablePanel, { ExpandablePanelName } from './ExpandablePanel';
 import {
   warmBackend,
@@ -30,6 +32,7 @@ const PlaceDetails: React.FC = () => {
   const [resolvedPlace, setResolvedPlace] = useState<{
     city: string;
     data: City;
+    query: string;
   } | null>(null);
 
   const requestedCity = cityName?.trim() || '';
@@ -40,6 +43,7 @@ const PlaceDetails: React.FC = () => {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [retryable, setRetryable] = useState(true);
   const [slowSearch, setSlowSearch] = useState(false);
   const [waitingForBackend, setWaitingForBackend] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -48,7 +52,7 @@ const PlaceDetails: React.FC = () => {
   const [expandedPanel, setExpandedPanel] =
     useState<ExpandablePanelName | null>(null);
 
-  const cache = useRef(new Map<string, City>());
+  const cache = useRef(new Map<string, { data: City; query: string }>());
   const [userId] = useState(getUserId);
   const [historyRevision, setHistoryRevision] = useState(0);
 
@@ -71,6 +75,7 @@ const PlaceDetails: React.FC = () => {
     setResolvedPlace(null);
     setExpandedPanel(null);
     setError('');
+    setRetryable(true);
     setSlowSearch(false);
     setMapQuery(city);
     setLoading(Boolean(city));
@@ -90,10 +95,10 @@ const PlaceDetails: React.FC = () => {
     const cached = cache.current.get(cacheKey);
 
     if (cached) {
-      setResolvedPlace({ city, data: cached });
+      setResolvedPlace({ city, ...cached });
 
-      if (city.includes(',') && cached.placeId) {
-        setMapQuery(`place_id:${cached.placeId}`);
+      if (cached.data.placeId) {
+        setMapQuery(`place_id:${cached.data.placeId}`);
       }
 
       setLoading(false);
@@ -115,6 +120,7 @@ const PlaceDetails: React.FC = () => {
         return;
       }
 
+      let backendReady = false;
       try {
         await waitForBackend(controller.signal);
 
@@ -122,6 +128,7 @@ const PlaceDetails: React.FC = () => {
           return;
         }
 
+        backendReady = true;
         setWaitingForBackend(false);
 
         const response = await axios.get<City>(
@@ -142,6 +149,13 @@ const PlaceDetails: React.FC = () => {
         if (!result) {
           throw new Error('Place details are unavailable');
         }
+        if (!matchesSelectedState(city, result)) {
+          setError('The selected region could not be confirmed. Please choose another destination.');
+          setRetryable(false);
+          return;
+        }
+        const query = await resolveDestinationQuery(city, result);
+        if (!active) return;
 
         // Keep only successful results and bound the in-memory cache.
         if (cache.current.size >= 20) {
@@ -152,20 +166,27 @@ const PlaceDetails: React.FC = () => {
           }
         }
 
-        cache.current.set(cacheKey, result);
+        cache.current.set(cacheKey, { data: result, query });
 
-        setResolvedPlace({ city, data: result });
+        setResolvedPlace({ city, data: result, query });
 
-        if (city.includes(',')) {
-          setMapQuery(`place_id:${result.placeId}`);
-        }
+        setMapQuery(`place_id:${result.placeId}`);
 
         setHistoryRevision(previous => previous + 1);
-      } catch {
+      } catch (failure) {
         if (active) {
-          setError(
-            `Unable to load details for ${city}. Please try again or choose another city.`
-          );
+          const status = (failure as { response?: { status?: number } } | null)?.response?.status;
+          if (backendReady && status === 404) {
+            setError(`No matching city found for ${city}. Choose a city from the suggestions.`);
+            setRetryable(false);
+          } else if (backendReady && status === 400) {
+            setError(CITY_INPUT_MESSAGE);
+            setRetryable(false);
+          } else if (status === 429) {
+            setError('The demo server is busy. Please wait a moment before trying again.');
+          } else {
+            setError(`Unable to load details for ${city}. Please try again or choose another city.`);
+          }
         }
       } finally {
         if (active) {
@@ -198,11 +219,11 @@ const PlaceDetails: React.FC = () => {
     }
   };
 
-  const destination = requestedCity.includes(',')
-    ? requestedCity
-    : place?.name || requestedCity;
+  const destination = resolvedPlace?.city === requestedCity
+    ? resolvedPlace.query
+    : requestedCity;
 
-  const displayDestination = destinationLabel(requestedCity, place);
+  const displayDestination = destinationLabel(destination, place);
 
   const togglePanel = (name: ExpandablePanelName) => {
     setExpandedPanel(
@@ -222,16 +243,8 @@ const PlaceDetails: React.FC = () => {
     }
   };
 
-  const weatherDestination =
-    requestedCity.includes(',') &&
-    typeof place?.latitude === 'number' &&
-    Number.isFinite(place.latitude) &&
-    Math.abs(place.latitude) <= 90 &&
-    typeof place.longitude === 'number' &&
-    Number.isFinite(place.longitude) &&
-    Math.abs(place.longitude) <= 180
-      ? `${place.latitude},${place.longitude}`
-      : destination;
+  const coordinates = place && placeCoordinates(place);
+  const weatherDestination = coordinates ? coordinates.join(',') : destination;
 
   return (
     <div className="place-details-container">
@@ -261,7 +274,7 @@ const PlaceDetails: React.FC = () => {
         >
           <p className="error-message">{error}</p>
 
-          {validCity(cityName) && <button
+          {retryable && validCity(cityName) && <button
             type="button"
             onClick={() => setAttempt(previous => previous + 1)}
           >
@@ -275,10 +288,9 @@ const PlaceDetails: React.FC = () => {
           <div className="grid-item place-image-container">
             <CityPhoto
               key={`${requestedCity}-${place.placeId}`}
-              place={{
-                ...place,
-                address: displayDestination,
-              }}
+              place={place}
+              displayName={displayDestination}
+              destination={destination}
             />
           </div>
 

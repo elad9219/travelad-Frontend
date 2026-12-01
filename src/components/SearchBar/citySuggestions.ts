@@ -1,3 +1,6 @@
+import { City } from '../../models/City';
+import { countryKey, destinationQuery, placeCoordinates } from '../../utils/destinationIdentity';
+
 type CityEntry = [
   number, string, string, string, number, number, number, string[]
 ];
@@ -150,4 +153,53 @@ export async function getCitySuggestions(value: string): Promise<string[]> {
   }
 
   return Array.from(names.values());
+}
+
+// Match an actual resolved location, not the most populous city with the same name.
+export async function resolveDestinationQuery(requested: string, place: City): Promise<string> {
+  const fallback = destinationQuery(requested, place);
+  const coordinates = placeCoordinates(place);
+  const country = countryKey(place.country || place.address?.split(',').pop() || '');
+  const query = normalizeCitySearch((place.name || '').split(',')[0]);
+  if (!coordinates || !country || !query || requested.split(',').length >= 3) return fallback;
+
+  try {
+    const letters = Array.from(query);
+    const prefix = letters.slice(0, 3).join('');
+    const shard = letters.slice(0, 3).reduce(
+      (number, letter) => (number * 31 + letter.codePointAt(0)!) % 256, 0
+    );
+    let timer: number | undefined;
+    const data = await Promise.race([
+      Promise.all([
+        requestJson<Metadata>('metadata.json'),
+        requestJson<Shard>(letters.length < 3 ? 'short-prefixes.json' : `shard-${shard}.json`),
+      ]),
+      new Promise<undefined>(resolve => { timer = window.setTimeout(resolve, 1500); }),
+    ]).finally(() => window.clearTimeout(timer));
+    if (!data) return fallback;
+    const [metadata, index] = data;
+    const rows = Object.prototype.hasOwnProperty.call(index, prefix) ? index[prefix] : [];
+    const radians = Math.PI / 180;
+    const nearby = rows.filter(row =>
+      row[7]?.includes(query) &&
+      countryKey(metadata.countries[row[2]] || '') === country &&
+      Number.isFinite(row[5]) && Number.isFinite(row[6])
+    ).map(row => {
+      const lat = (row[5] - coordinates[0]) * radians;
+      const lng = (row[6] - coordinates[1]) * radians;
+      const a = Math.sin(lat / 2) ** 2 +
+        Math.cos(row[5] * radians) * Math.cos(coordinates[0] * radians) * Math.sin(lng / 2) ** 2;
+      return { row, distance: 12742 * Math.asin(Math.sqrt(Math.min(1, a))) };
+    }).sort((a, b) => a.distance - b.distance);
+    const first = nearby[0];
+    if (first && first.distance <= 25 &&
+        (!nearby[1] || nearby[1].distance - first.distance >= 5)) {
+      const name = qualifiedName(first.row, metadata.countries);
+      if (name.length <= 120) return name;
+    }
+  } catch {
+    // The local index is optional; keep the resolved provider address.
+  }
+  return fallback;
 }

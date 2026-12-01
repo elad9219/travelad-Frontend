@@ -24,11 +24,11 @@ interface SearchBarProps {
 }
 
 const popularCities = [
-  'London',
-  'Paris',
-  'New York',
-  'Cape Town',
-  'Rome',
+  { label: 'London', query: 'London, England, United Kingdom' },
+  { label: 'Paris', query: 'Paris, Ile-de-France, France' },
+  { label: 'New York', query: 'New York City, New York, United States' },
+  { label: 'Cape Town', query: 'Cape Town, Western Cape, South Africa' },
+  { label: 'Rome', query: 'Rome, Lazio, Italy' },
 ];
 
 // Legacy history entries remain visible and removable.
@@ -495,14 +495,14 @@ const SearchBar: React.FC<SearchBarProps> = ({
       )}
 
       <div className="popular-cities-container">
-        {popularCities.map(city => (
+        {popularCities.map(({ label, query }) => (
           <button
-            key={city}
+            key={query}
             type="button"
             className="popular-city-btn"
-            onClick={() => selectCity(city)}
+            onClick={() => selectCity(query)}
           >
-            Explore {city}
+            Explore {label}
           </button>
         ))}
       </div>

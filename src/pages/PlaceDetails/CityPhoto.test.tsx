@@ -6,6 +6,7 @@ import {
 } from '@testing-library/react';
 import CityPhoto, { findCityPhoto } from './CityPhoto';
 import catalog from './cityPhotoCatalog.json';
+import { isUnitedStates } from '../../utils/cityPresentation';
 
 const remote = 'https://example.com/photo.jpg';
 
@@ -17,6 +18,13 @@ const london = {
   photoAttributions: ['Provider photographer'],
 };
 
+const states: Record<string, string> = {
+  'new-york': 'NY', 'san-francisco': 'CA', chicago: 'IL', 'las-vegas': 'NV',
+  boston: 'MA', 'los-angeles': 'CA', miami: 'FL', seattle: 'WA',
+  philadelphia: 'PA', houston: 'TX', dallas: 'TX', denver: 'CO', atlanta: 'GA',
+  honolulu: 'HI', 'san-diego': 'CA', 'orlando-florida': 'FL', 'new-orleans': 'LA',
+};
+
 test.each(catalog)(
   'matches the catalog entry for $key',
   entry => {
@@ -24,10 +32,19 @@ test.each(catalog)(
       findCityPhoto({
         name: entry.cities[0],
         country: entry.countries[0],
+        address: entry.countries.some(isUnitedStates)
+          ? `${entry.cities[0]}, ${states[entry.key]}, USA`
+          : undefined,
       })?.key
     ).toBe(entry.key);
   }
 );
+
+test('requires the matching state for a US city photo', () => {
+  expect(findCityPhoto({ name: 'Boston', country: 'USA', address: 'Boston, MA, USA' })?.key).toBe('boston');
+  expect(findCityPhoto({ name: 'Boston', country: 'USA', address: 'Boston, NY, USA' })).toBeUndefined();
+  expect(findCityPhoto({ name: 'Boston', country: 'USA' })).toBeUndefined();
+});
 
 test('uses country and normalized city names to disambiguate', () => {
   expect(

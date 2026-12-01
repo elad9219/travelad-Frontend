@@ -18,13 +18,13 @@ const usStates: Record<string, string> = {
   WI: 'Wisconsin', WY: 'Wyoming',
 };
 
-function isUnitedStates(country: string): boolean {
+export function isUnitedStates(country: string): boolean {
   return ['us', 'usa', 'united states', 'united states of america'].includes(
     country.toLowerCase().replace(/\./g, '').trim()
   );
 }
 
-function usState(value: string): string | undefined {
+export function usState(value: string): string | undefined {
   return usStates[value.toUpperCase()] || Object.values(usStates).find(
     state => state.toLowerCase() === value.toLowerCase()
   );

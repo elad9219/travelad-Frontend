@@ -122,6 +122,40 @@ test('invalid direct route does not start a destination request', async () => {
   expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
 });
 
+test('uses the resolved country, region, place ID and coordinates even for a bare city name', async () => {
+  get.mockResolvedValue({ data: {
+    name: 'Portland', country: 'USA', address: 'Portland, ME, USA',
+    latitude: 43.66, longitude: -70.25, placeId: 'portland-me',
+  } });
+  show('/Portland');
+  const query = 'Portland, Maine, United States';
+  expect(await screen.findByTestId('flights')).toHaveTextContent(query);
+  expect(screen.getByTestId('hotels')).toHaveTextContent(query);
+  expect(screen.getByTestId('attractions')).toHaveTextContent(query);
+  expect(screen.getByTestId('map')).toHaveTextContent('place_id:portland-me');
+  expect(screen.getByTestId('weather')).toHaveTextContent('43.66,-70.25');
+});
+
+test('does not display cards with a conflicting selected US state', async () => {
+  get.mockResolvedValue({ data: {
+    name: 'Portland', country: 'USA', address: 'Portland, OR, USA',
+    placeId: 'portland-or', latitude: 45.52, longitude: -122.68,
+  } });
+  show('/' + encodeURIComponent('Portland, Maine, United States'));
+  expect(await screen.findByRole('alert')).toHaveTextContent('region could not be confirmed');
+  expect(screen.queryByTestId('weather')).not.toBeInTheDocument();
+});
+
+test.each([[404, 'No matching city', false], [429, 'server is busy', true], [502, 'Unable to load', true]])(
+  'distinguishes destination errors: %s', async (status, message, retry) => {
+    get.mockRejectedValue({ response: { status } });
+    show();
+    expect(await screen.findByRole('alert')).toHaveTextContent(String(message));
+    expect(Boolean(screen.queryByRole('button', { name: 'Try again' }))).toBe(retry);
+    expect(screen.queryByTestId('weather')).not.toBeInTheDocument();
+  }
+);
+
 test('loads a direct route once in Strict Mode without a duplicate history write', async () => {
   get.mockResolvedValue({ data: place('Tokyo') });
 
@@ -166,7 +200,7 @@ test('aborts a previous city and ignores its late success', async () => {
   await act(async () => tokyo.resolve({ data: place('Tokyo') }));
 
   expect(screen.getByTestId('weather')).toHaveTextContent('Paris');
-  expect(screen.getByTestId('map')).toHaveTextContent('Paris');
+  expect(screen.getByTestId('map')).toHaveTextContent('place_id:id_Paris');
 });
 
 test('a late failure cannot clear a newer search loading state', async () => {
@@ -261,7 +295,7 @@ test('reuses successful city data and restores the city map query', async () => 
     expect(screen.getByTestId('weather')).toHaveTextContent('Tokyo')
   );
 
-  expect(screen.getByTestId('map')).toHaveTextContent('Tokyo');
+  expect(screen.getByTestId('map')).toHaveTextContent('place_id:id_Tokyo');
   expect(get).toHaveBeenCalledTimes(2);
 });
 

@@ -106,7 +106,7 @@ test('never renders a new city with coordinates or country from the previous cit
   await screen.findByTestId('weather');
 
   expect(mockWeather).toHaveBeenCalledWith(
-    'Paris',
+    '48.85,2.35',
     'Paris, France'
   );
 
@@ -125,7 +125,7 @@ test('never renders a new city with coordinates or country from the previous cit
 
   expect(mockWeather).not.toHaveBeenCalledWith(
     '48.85,2.35',
-    expect.any(String)
+    'Barcelona, Spain'
   );
 
   expect(mockHotels).not.toHaveBeenCalledWith(

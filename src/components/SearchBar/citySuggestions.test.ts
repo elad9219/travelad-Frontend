@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { getCitySuggestions } from './citySuggestions';
+import { getCitySuggestions, resolveDestinationQuery } from './citySuggestions';
 
 test('loads only the relevant files and ranks exact matches and aliases', async () => {
   const original = global.fetch;
@@ -30,6 +30,15 @@ test('loads only the relevant files and ranks exact matches and aliases', async 
     expect(paris[0]).toBe('Paris, Ile-de-France, France');
     expect(paris).toContain('Paris, Texas, United States');
     expect(mockFetch).toHaveBeenCalledTimes(2);
+
+    expect(await resolveDestinationQuery('Paris', {
+      name: 'Paris', country: 'France', address: 'Paris, France',
+      latitude: 48.8566, longitude: 2.3522,
+    })).toBe('Paris, Ile-de-France, France');
+    expect(await resolveDestinationQuery('Paris', {
+      name: 'Paris', country: 'USA', address: 'Paris, TX, USA',
+      latitude: 33.66, longitude: -95.55,
+    })).toBe('Paris, Texas, United States');
 
     expect((await getCitySuggestions('Par'))[0]).toBe(
       'Paris, Ile-de-France, France'
