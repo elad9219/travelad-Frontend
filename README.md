@@ -1,143 +1,217 @@
-# Travelad — Comprehensive Travel Planning Platform
+# Travelad — Frontend
 
-Travelad is a full-stack travel planning application that brings together maps, weather, flights, hotels, and local attractions in one interactive dashboard. The project focuses on external API integration, resilient data handling, caching, and a responsive React/TypeScript user experience.
+[![Frontend CI](https://github.com/elad9219/travelad-Frontend/actions/workflows/frontend-ci.yml/badge.svg)](https://github.com/elad9219/travelad-Frontend/actions/workflows/frontend-ci.yml)
 
-## Quick Links
+A responsive React and TypeScript travel discovery application that brings maps, weather, flights, hotels, and local attractions together in a single destination dashboard.
 
-- **Live Demo:** [travelad.vercel.app](https://travelad.vercel.app/)
-- **System Architecture & Technical Demo:** [YouTube](https://www.youtube.com/watch?v=bHFkiX9EYZc)
-- **API Documentation (Swagger):** [traveladd.runmydocker-app.com/swagger-ui.html](https://traveladd.runmydocker-app.com/swagger-ui.html)
-- **Backend Repository:** [github.com/elad9219/travelad-backend](https://github.com/elad9219/travelad-backend)
-- **Frontend Repository:** [github.com/elad9219/travelad-frontend](https://github.com/elad9219/travelad-frontend)
+[Live Demo](https://travelad.vercel.app/) · [Backend Repository](https://github.com/elad9219/travelad-Backend) · [API Documentation](https://travelad.runmydocker-app.com/swagger-ui.html) · [Technical Video](https://www.youtube.com/watch?v=bHFkiX9EYZc) · [Portfolio](https://eladt-portfolio.vercel.app/)
 
-## Highlights
+> Travelad is a public portfolio demonstration. Flight information and hotel prices are illustrative, not live booking offers.
 
-- **Unified travel dashboard:** Combines flights, hotels, attractions, weather, maps, and place details in a single-page interface.
-- **Smart city search:** Supports worldwide city search with autocomplete based on IATA/city mappings.
-- **Multi-layer caching:** Uses Redis for fast volatile caching and PostgreSQL for persistent cached data.
-- **Resilient data flow:** Re-fetches external data when cached records are missing or incomplete and provides UI fallbacks when external services return partial data.
-- **Attractions aggregation:** Combines Geoapify place discovery with Wikipedia enrichment to return more useful destination content.
-- **Search history:** Tracks recently searched destinations for a smoother user experience.
-- **Error handling:** Centralized exception handling prevents noisy failures when third-party services time out or return invalid responses.
+## Features
 
-> **Public demo note:** The public demo uses a structured simulation layer for flight and hotel data, designed around real-world GDS-style response shapes. The project architecture is built so live providers can be integrated behind the same application flow.
-
-## Architecture & Technical Highlights
-
-### Backend
-
-- Java 11 and Spring Boot
-- REST API with controller/service/repository separation
-- Spring Data JPA and Hibernate
-- PostgreSQL persistent storage
-- Redis caching
-- External API integrations for places, maps, geocoding, weather, and media enrichment
-- Swagger / SpringFox API documentation
-- Dockerized deployment
-
-### Frontend
-
-- React with TypeScript
-- Axios for HTTP communication
-- Responsive CSS using Grid and Flexbox
-- Reusable components for flights, hotels, attractions, weather, maps, search, and place details
-
-### External Services
-
-- Google Places API
-- Google Maps
-- Geoapify API
-- WeatherAPI
-- Wikipedia API
+- Worldwide city autocomplete with country and regional context.
+- Suggested destinations and recent search history.
+- A unified six-panel destination dashboard.
+- Interactive destination maps.
+- Current weather with Celsius and Fahrenheit support.
+- Flight search with configurable origin, destination, dates, passenger count, and trip type.
+- Flight sorting and direct-flight filtering.
+- Hotel search with check-in, check-out, guest count, and sorting.
+- Attraction discovery with photography, details, and map links.
+- Expandable flight, hotel, and attraction panels.
+- Responsive layouts for desktop and mobile devices.
+- Loading skeletons, error states, image fallbacks, and backend readiness handling.
 
 ## Screenshots
 
 ### Homepage
 
-<img width="1374" height="1185" alt="Travelad homepage" src="https://github.com/user-attachments/assets/38366063-ccb5-40d1-9d50-e3edcc0f572d" />
+![Travelad destination search](docs/images/homepage.png)
 
-### Flights Advanced Search
+### Destination dashboard
 
-<img width="1232" height="622" alt="Flights advanced search" src="https://github.com/user-attachments/assets/b6fdc2ae-4c09-4cf2-8acc-6fab6d9efc44" />
+![Travelad dashboard for Paris](docs/images/destination-dashboard.png)
 
-### Flight Details
+### Advanced flight search
 
-<img width="1229" height="620" alt="Flight details" src="https://github.com/user-attachments/assets/69086a19-9fba-4e45-946b-c336c80fbe22" />
+![Advanced flight search and simulated flight results](docs/images/flight-search.png)
 
-### Hotels Advanced Search and Details
+### Hotel discovery
 
-<img width="1218" height="618" alt="Hotels advanced search and details" src="https://github.com/user-attachments/assets/6f126897-c647-4324-96bc-2bc3b8b06461" />
+![Hotel catalog and advanced hotel search](docs/images/hotel-search.png)
 
-### Attraction Details
+### Attractions
 
-<img width="1217" height="604" alt="Attraction details" src="https://github.com/user-attachments/assets/5c0995f8-b320-48bc-b4cc-2aa916b2f51c" />
+![Paris attractions and landmark photography](docs/images/attractions.png)
 
-### Image, Map, Weather and Flights
+## Technology
 
-<img width="2559" height="1270" alt="Travelad dashboard tiles" src="https://github.com/user-attachments/assets/9c82c82a-8f3c-4f86-8452-a7cd68b281a6" />
+| Technology | Purpose |
+| --- | --- |
+| React 18 | Component-based interface |
+| TypeScript | Static type checking |
+| React Router | Destination navigation |
+| Axios | Backend communication |
+| CSS Grid / Flexbox | Responsive layouts |
+| React Testing Library | Component testing |
+| Jest | Automated tests |
+| Create React App | Build tooling |
+| Vercel | Frontend hosting |
+| GitHub Actions | Continuous integration |
 
-## Local Setup
+## Application flow
 
-### Prerequisites
-
-- Java 11
-- Maven
-- Node.js 14+
-- PostgreSQL
-- Redis
-- Docker (optional)
-
-### Backend
-
-```bash
-git clone https://github.com/elad9219/travelad-backend.git
-cd travelad-backend
-mvn clean install
-mvn spring-boot:run
+```mermaid
+flowchart LR
+    Search[Destination search] --> Resolve[Resolve destination]
+    Resolve --> Dashboard[Destination dashboard]
+    Dashboard --> Panels[Flights, hotels and attractions]
+    Resolve --> History[Recent search history]
 ```
 
-Before starting the backend, create your local `application.properties` from the provided example and supply your own database credentials and API keys. Do not commit real secrets.
+The application resolves the selected destination through the backend. The dashboard then loads its individual panels, allowing independent services to render as their data becomes available.
 
-### Frontend
+A lightweight readiness check warms the hosted backend before requests that require application availability.
+
+### Destination photography
+
+The interface prioritizes its local city photo catalog. When a suitable local image is unavailable, it can request a Wikimedia image through the backend, followed by the supported external photo fallback.
+
+The homepage also uses a separate local background photo catalog.
+
+### Travel results
+
+Flights are simulated using a structured flight-search model. Hotel names and available photographs come from a local hotel catalog for supported destinations, with illustrative fallback hotels elsewhere.
+
+The application explicitly labels simulated travel results and does not offer booking or payment functionality.
+
+### Search history
+
+Recent destinations are associated with a browser-specific identifier and stored through the backend. Users can remove individual entries or clear their history.
+
+## Local setup
+
+### Requirements
+
+- Node.js 24
+- npm
+- Running [Travelad backend](https://github.com/elad9219/travelad-Backend)
+
+Clone the frontend:
 
 ```bash
-git clone https://github.com/elad9219/travelad-frontend.git
-cd travelad-frontend
-npm install
+git clone https://github.com/elad9219/travelad-Frontend.git
+cd travelad-Frontend
+```
+
+Install the locked dependencies:
+
+```bash
+npm ci
+```
+
+Create a local, untracked `.env.local` file:
+
+```dotenv
+REACT_APP_GOOGLE_MAPS_EMBED_KEY=your_restricted_maps_embed_key
+```
+
+Use a Google Maps Embed API key restricted to the appropriate website origins and API. Frontend environment variables are included in the browser bundle and must not contain private server credentials.
+
+Start the application:
+
+```bash
 npm start
 ```
 
-## Project Structure
+Open `http://localhost:3000`.
 
-### Backend
+During development, the frontend connects to the backend on port `8080` using the browser's current hostname.
 
-```text
-src/main/java/com/example/travelad/
-├── advice/
-├── beans/
-├── config/
-├── controller/
-├── dto/
-├── exceptions/
-├── repositories/
-├── service/
-└── utils/
-```
-
-### Frontend
+## Project structure
 
 ```text
 src/
-├── Components/
-├── modal/
+├── components/
+│   ├── AttractionComponent/
+│   ├── DemoFooter/
+│   ├── ErrorBoundary/
+│   ├── FlightComponent/
+│   ├── HotelComponent/
+│   ├── MapComponent/
+│   ├── PhotoAttributions/
+│   ├── SearchBar/
+│   ├── SkeletonCard/
+│   └── WeatherComponent/
+├── models/
+├── pages/
+│   └── PlaceDetails/
 ├── utils/
 ├── App.tsx
 └── index.tsx
 ```
 
-## Contact
+## Tests and production build
 
-- **Elad Tennenboim**
-- **GitHub:** [elad9219](https://github.com/elad9219)
-- **LinkedIn:** [linkedin.com/in/elad-tennenboim](https://www.linkedin.com/in/elad-tennenboim/)
-- **Email:** elad9219@gmail.com
+```bash
+CI=true npm test -- --watchAll=false --runInBand --silent
+
+npx tsc --noEmit
+
+CI=true npm run build
+```
+
+The verified application release passed **558 automated frontend tests**.
+
+GitHub Actions runs dependency installation, automated tests, TypeScript checks, and an optimized production build.
+
+## Deployment
+
+The frontend is hosted on Vercel:
+
+```text
+https://travelad.vercel.app/
+```
+
+The production build connects to the public backend:
+
+```text
+https://travelad.runmydocker-app.com
+```
+
+The Maps Embed key is configured as a frontend build-time environment variable.
+
+Server-side credentials are managed separately by the backend.
+
+## Demo limitations
+
+- Flight schedules and prices are simulated.
+- Hotels do not provide live availability or booking functionality.
+- Weather and attractions depend on external provider availability.
+- Not every attraction has a suitable licensed photograph.
+- The free backend hosting service may require time to wake after inactivity.
+- External services are subject to usage quotas.
+
+## Attribution
+
+City data: [GeoNames](https://www.geonames.org/) — CC BY 4.0.
+
+Maps: Google Maps.
+
+Attraction discovery: Geoapify and OpenStreetMap.
+
+Weather: WeatherAPI.
+
+Photography sources and applicable license information are provided through the application's photo attribution controls and image catalogs.
+
+Airline logos and hotel names are displayed for illustrative identification only.
+
+## Author
+
+Elad Tennenboim
+
+- [GitHub](https://github.com/elad9219)
+- [Portfolio](https://eladt-portfolio.vercel.app/)
+- [LinkedIn](https://www.linkedin.com/in/elad-tennenboim/)
+- [Email](mailto:elad9219@gmail.com)
