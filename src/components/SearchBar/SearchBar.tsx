@@ -443,61 +443,77 @@ const SearchBar: React.FC<SearchBarProps> = ({
             }
           }}
         >
-          <input
-            ref={input}
-            type="text"
-            value={placeName}
-            maxLength={120}
-            aria-label="City name"
-            aria-controls={showDropdown ? suggestionsId : undefined}
-            aria-invalid={Boolean(inputError)}
-            autoComplete="off"
-            onChange={event => {
-              selectedQuery.current = null;
+          <div className="search-input-wrapper">
+            <input
+              ref={input}
+              type="text"
+              value={placeName}
+              maxLength={120}
+              aria-label="City name"
+              aria-controls={showDropdown ? suggestionsId : undefined}
+              aria-invalid={Boolean(inputError)}
+              autoComplete="off"
+              onChange={event => {
+                selectedQuery.current = null;
 
-              setPlaceName(event.target.value);
-              setInputError('');
-              setActiveIndex(-1);
-              setShowSuggestions(true);
-            }}
-            onFocus={() => {
-              setShowSuggestions(true);
-              setActiveIndex(-1);
-            }}
-            onClick={() => setShowSuggestions(true)}
-            onCompositionStart={() => {
-              composing.current = true;
-            }}
-            onCompositionEnd={() => {
-              composing.current = false;
-            }}
-            onKeyDown={event => {
-              if (
-                composing.current ||
-                event.nativeEvent.isComposing ||
-                event.keyCode === 229
-              ) {
-                if (event.key === 'Enter') {
-                  event.preventDefault();
+                setPlaceName(event.target.value);
+                setInputError('');
+                setActiveIndex(-1);
+                setShowSuggestions(true);
+              }}
+              onFocus={() => {
+                setShowSuggestions(true);
+                setActiveIndex(-1);
+              }}
+              onClick={() => setShowSuggestions(true)}
+              onCompositionStart={() => {
+                composing.current = true;
+              }}
+              onCompositionEnd={() => {
+                composing.current = false;
+              }}
+              onKeyDown={event => {
+                if (
+                  composing.current ||
+                  event.nativeEvent.isComposing ||
+                  event.keyCode === 229
+                ) {
+                  if (event.key === 'Enter') {
+                    event.preventDefault();
+                  }
+
+                  return;
                 }
 
-                return;
-              }
-
-              if (
-                event.key === 'ArrowDown' &&
-                suggestions.length
-              ) {
-                event.preventDefault();
-                focusSuggestion(0);
-              } else if (event.key === 'Escape') {
-                event.preventDefault();
-                closeSuggestions();
-              }
-            }}
-            placeholder="Enter a city name"
-            className="search-input"
-          />
+                if (
+                  event.key === 'ArrowDown' &&
+                  suggestions.length
+                ) {
+                  event.preventDefault();
+                  focusSuggestion(0);
+                } else if (event.key === 'Escape') {
+                  event.preventDefault();
+                  closeSuggestions();
+                }
+              }}
+              placeholder="Enter a city name"
+              className={`search-input${placeName ? ' search-input-clearable' : ''}`}
+            />
+            {placeName && (
+              <button
+                type="button"
+                className="search-clear-button"
+                aria-label="Clear city name"
+                onClick={() => {
+                  resetSearch();
+                  input.current?.focus();
+                  setShowSuggestions(true);
+                }}
+              >
+                <span aria-hidden="true">×</span>
+              </button>
+            )}
+          </div>
 
           <button
             type="submit"
