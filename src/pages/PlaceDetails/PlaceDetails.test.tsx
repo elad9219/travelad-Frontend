@@ -156,6 +156,20 @@ test.each([[404, 'No matching city', false], [429, 'server is busy', true], [502
   }
 );
 
+test('an unavailable suggested city gets a truthful explanation without replaying the search', async () => {
+  const city = 'Elixku, Xinjiang, China';
+  get.mockRejectedValue({ response: { status: 404 } });
+  show('/' + encodeURIComponent(city));
+  const alert = await screen.findByRole('alert');
+  expect(alert).toHaveTextContent(city);
+  expect(alert).toHaveTextContent('Some destinations in the suggestions are not covered');
+  expect(alert).toHaveTextContent('Try another spelling or a nearby city');
+  expect(alert).not.toHaveTextContent('Choose a city from the suggestions');
+  expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+  expect(screen.queryByTestId('weather')).not.toBeInTheDocument();
+  expect(get).toHaveBeenCalledTimes(1);
+});
+
 test('loads a direct route once in Strict Mode without a duplicate history write', async () => {
   get.mockResolvedValue({ data: place('Tokyo') });
 

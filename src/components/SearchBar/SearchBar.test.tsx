@@ -4,8 +4,15 @@ import userEvent from '@testing-library/user-event';
 import axios from 'axios';
 import SearchBar from './SearchBar';
 import { getCitySuggestions } from './citySuggestions';
+import { waitForBackend } from '../../utils/backendReadiness';
 
-jest.mock('axios', () => ({ get: jest.fn(), delete: jest.fn() }));
+jest.mock('axios', () => ({
+  get: jest.fn(),
+  delete: jest.fn(),
+  isAxiosError: (error: any) => Boolean(error?.isAxiosError),
+}));
+
+jest.mock('../../utils/backendReadiness', () => ({ waitForBackend: jest.fn() }));
 
 jest.mock('../../utils/userIdentity', () => ({
   getUserId: () => 'browser-id',
@@ -19,6 +26,7 @@ jest.mock('./citySuggestions', () => ({
 const get = axios.get as jest.Mock;
 const remove = axios.delete as jest.Mock;
 const suggestions = getCitySuggestions as jest.Mock;
+const ready = waitForBackend as jest.Mock;
 
 function deferred() {
   let resolve!: (value: any) => void;
@@ -33,6 +41,7 @@ function deferred() {
 }
 
 beforeEach(() => {
+  ready.mockReset().mockResolvedValue(undefined);
   get.mockReset().mockResolvedValue({ data: ['London', 'Paris'] });
   remove.mockReset().mockResolvedValue({ data: null });
 
@@ -61,6 +70,8 @@ test('Strict Mode dispatches one bounded history request', async () => {
   );
 
   await waitFor(() => expect(get).toHaveBeenCalledTimes(1));
+  expect(ready).toHaveBeenCalledTimes(1);
+  expect(ready).toHaveBeenCalledWith(get.mock.calls[0][1].signal);
 
   expect(get.mock.calls[0][1]).toEqual(expect.objectContaining({
     params: { userId: 'browser-id' },
@@ -179,10 +190,15 @@ test('history failures do not block searching and allow a manual reload', async 
 
   render(<SearchBar onSearch={search} />);
 
-  await screen.findByText(/Recent searches are temporarily unavailable/);
+  await waitFor(() => expect(get).toHaveBeenCalledTimes(1));
+  expect(screen.queryByText(/Recent searches are temporarily unavailable/)).not.toBeInTheDocument();
 
   fireEvent.click(screen.getByRole('button', { name: 'Explore Paris' }));
   expect(search).toHaveBeenCalledWith('Paris, Ile-de-France, France');
+
+  const input = focusInput();
+  fireEvent.change(input, { target: { value: '' } });
+  await screen.findByText(/Recent searches are temporarily unavailable/);
 
   fireEvent.click(screen.getByRole('button', {
     name: 'Reload recent searches',
@@ -191,9 +207,6 @@ test('history failures do not block searching and allow a manual reload', async 
   await waitFor(() => expect(
     screen.queryByText(/Recent searches are temporarily unavailable/)
   ).not.toBeInTheDocument());
-
-  const input = focusInput();
-  fireEvent.change(input, { target: { value: '' } });
 
   expect(
     await screen.findByRole('button', { name: 'Rome', exact: true })
@@ -377,9 +390,111 @@ test.each([
     get.mockResolvedValue({ data });
     render(<SearchBar onSearch={jest.fn()} />);
 
+    focusInput();
     await screen.findByText(/Recent searches are temporarily unavailable/);
+    expect(get).toHaveBeenCalledTimes(1);
   }
 );
+
+test('history waits for readiness while catalog suggestions and searching remain usable', async () => {
+  const backend = deferred();
+  ready.mockReturnValue(backend.promise);
+  const search = jest.fn();
+  render(<SearchBar onSearch={search} />);
+
+  const input = focusInput();
+  expect(screen.getByText(/Loading recent searches/)).toBeInTheDocument();
+  fireEvent.change(input, { target: { value: 'Par' } });
+  const paris = await screen.findByRole('button', { name: 'Paris', exact: true });
+  expect(get).not.toHaveBeenCalled();
+  expect(screen.queryByText(/Loading recent searches/)).not.toBeInTheDocument();
+  fireEvent.click(paris);
+  expect(search).toHaveBeenCalledWith('Paris');
+
+  await act(async () => backend.resolve(undefined));
+  expect(get).toHaveBeenCalledTimes(1);
+  fireEvent.change(focusInput(), { target: { value: '' } });
+  expect(await screen.findByRole('button', { name: 'London' })).toBeInTheDocument();
+});
+
+test('a failed readiness probe does not send a history request; manual reload can recover', async () => {
+  ready.mockRejectedValueOnce(new Error('Not ready'));
+  render(<SearchBar onSearch={jest.fn()} />);
+  focusInput();
+  await screen.findByText(/Recent searches are temporarily unavailable/);
+  expect(get).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Reload recent searches' }));
+  expect(await screen.findByRole('button', { name: 'London' })).toBeInTheDocument();
+  expect(ready).toHaveBeenCalledTimes(2);
+  expect(get).toHaveBeenCalledTimes(1);
+});
+
+test.each([
+  { isAxiosError: true, response: { status: 503 } },
+  { isAxiosError: true, code: 'ECONNABORTED' },
+  { isAxiosError: true, code: 'ERR_NETWORK' },
+])('retries a temporary history read once without showing an error: %j', async error => {
+  jest.useFakeTimers();
+  get.mockRejectedValueOnce(error);
+  render(<SearchBar onSearch={jest.fn()} />);
+  focusInput();
+  await act(async () => {});
+  expect(get).toHaveBeenCalledTimes(1);
+  expect(screen.getByText(/Loading recent searches/)).toBeInTheDocument();
+  expect(screen.queryByText(/Recent searches are temporarily unavailable/)).not.toBeInTheDocument();
+  await act(async () => jest.advanceTimersByTime(2000));
+  expect(get).toHaveBeenCalledTimes(2);
+  expect(screen.getByRole('button', { name: 'London' })).toBeInTheDocument();
+  expect(remove).not.toHaveBeenCalled();
+});
+
+test('repeated temporary failure stops after one retry and offers manual reload', async () => {
+  jest.useFakeTimers();
+  get.mockRejectedValue({ isAxiosError: true, response: { status: 503 } });
+  render(<SearchBar onSearch={jest.fn()} />);
+  focusInput();
+  await act(async () => {});
+  await act(async () => jest.advanceTimersByTime(2000));
+  expect(screen.getByText(/Recent searches are temporarily unavailable/)).toBeInTheDocument();
+  await act(async () => jest.advanceTimersByTime(90000));
+  expect(get).toHaveBeenCalledTimes(2);
+});
+
+test.each([400, 403, 429])('does not automatically retry history HTTP %s', async status => {
+  jest.useFakeTimers();
+  get.mockRejectedValue({ isAxiosError: true, response: { status } });
+  render(<SearchBar onSearch={jest.fn()} />);
+  focusInput();
+  await act(async () => {});
+  await act(async () => jest.advanceTimersByTime(90000));
+  expect(get).toHaveBeenCalledTimes(1);
+  expect(screen.getByText(/Recent searches are temporarily unavailable/)).toBeInTheDocument();
+});
+
+test('unmount cancels a history retry delay before a second request', async () => {
+  jest.useFakeTimers();
+  get.mockRejectedValue({ isAxiosError: true, response: { status: 503 } });
+  const view = render(<SearchBar onSearch={jest.fn()} />);
+  await act(async () => {});
+  expect(get).toHaveBeenCalledTimes(1);
+  view.unmount();
+  await act(async () => jest.advanceTimersByTime(90000));
+  expect(get).toHaveBeenCalledTimes(1);
+});
+
+test('a replaced history revision cannot dispatch after its readiness wait resolves', async () => {
+  const backend = deferred();
+  ready.mockReturnValueOnce(backend.promise);
+  const view = render(<SearchBar onSearch={jest.fn()} />);
+  await act(async () => {});
+  const signal = ready.mock.calls[0][0];
+  view.rerender(<SearchBar onSearch={jest.fn()} historyRevision={1} />);
+  await waitFor(() => expect(get).toHaveBeenCalledTimes(1));
+  expect(signal.aborted).toBe(true);
+  await act(async () => backend.resolve(undefined));
+  expect(get).toHaveBeenCalledTimes(1);
+});
 
 test('unmounting aborts history reads and ignores a late response', async () => {
   const pending = deferred();
