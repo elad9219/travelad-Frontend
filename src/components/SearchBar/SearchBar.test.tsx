@@ -62,6 +62,47 @@ function focusInput() {
   return input;
 }
 
+test('clear button resets a selected city without searching or removing history', async () => {
+  const search = jest.fn();
+  render(<SearchBar onSearch={search} />);
+  const input = focusInput();
+  expect(screen.queryByRole('button', { name: 'Clear city name' })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Explore Paris' }));
+  expect(search).toHaveBeenCalledTimes(1);
+  const clear = screen.getByRole('button', { name: 'Clear city name' });
+  fireEvent.pointerDown(clear, { pointerType: 'touch' });
+  act(() => input.blur());
+  fireEvent.click(clear, { detail: 1 });
+  expect(input).toHaveValue('');
+  expect(input).toHaveFocus();
+  expect(screen.queryByRole('button', { name: 'Clear city name' })).not.toBeInTheDocument();
+  expect(await screen.findByRole('button', { name: 'London', exact: true })).toBeInTheDocument();
+  expect(search).toHaveBeenCalledTimes(1);
+  expect(remove).not.toHaveBeenCalled();
+  fireEvent.submit(input.closest('form')!);
+  expect(search).toHaveBeenCalledTimes(1);
+});
+
+test('clear ignores a pending autocomplete response and permits a new query', async () => {
+  const pending = deferred();
+  suggestions.mockReturnValueOnce(pending.promise).mockResolvedValueOnce(['Tokyo']);
+  const search = jest.fn();
+  render(<SearchBar onSearch={search} />);
+  const input = focusInput();
+  fireEvent.change(input, { target: { value: 'Par' } });
+  await waitFor(() => expect(suggestions).toHaveBeenCalledWith('par'));
+  const clear = screen.getByRole('button', { name: 'Clear city name' });
+  act(() => clear.focus());
+  expect(clear).toHaveFocus();
+  fireEvent.click(clear, { detail: 0 });
+  expect(input).toHaveValue('');
+  await act(async () => pending.resolve(['Parma']));
+  expect(screen.queryByRole('button', { name: 'Parma' })).not.toBeInTheDocument();
+  fireEvent.change(input, { target: { value: 'Tok' } });
+  fireEvent.click(await screen.findByRole('button', { name: 'Tokyo' }));
+  expect(search).toHaveBeenCalledWith('Tokyo');
+});
+
 test('Strict Mode dispatches one bounded history request', async () => {
   render(
     <React.StrictMode>
