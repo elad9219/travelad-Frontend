@@ -20,6 +20,10 @@ jest.mock('axios', () => ({
   delete: jest.fn(),
 }));
 
+jest.mock('../../utils/backendReadiness', () => ({
+  waitForBackend: () => Promise.resolve(),
+}));
+
 jest.mock('../../utils/userIdentity', () => ({
   getUserId: () => 'browser-id',
 }));

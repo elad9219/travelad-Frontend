@@ -177,7 +177,7 @@ const PlaceDetails: React.FC = () => {
         if (active) {
           const status = (failure as { response?: { status?: number } } | null)?.response?.status;
           if (backendReady && status === 404) {
-            setError(`No matching city found for ${city}. Choose a city from the suggestions.`);
+            setError(`No matching city found for ${city}. Some destinations in the suggestions are not covered by our place provider. Try another spelling or a nearby city.`);
             setRetryable(false);
           } else if (backendReady && status === 400) {
             setError(CITY_INPUT_MESSAGE);

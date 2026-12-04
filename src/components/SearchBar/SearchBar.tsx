@@ -15,6 +15,7 @@ import { cityLabel } from '../../utils/cityPresentation';
 import HomeNavigation from './HomeNavigation';
 import { City } from '../../models/City';
 import { validCity, CITY_INPUT_MESSAGE } from '../../utils/cityInput';
+import { waitForBackend } from '../../utils/backendReadiness';
 
 interface SearchBarProps {
   onSearch: (city: string) => void;
@@ -43,6 +44,37 @@ const validHistoryEntry = (value: unknown): value is string =>
 
 const cityKey = (city: string) => city.trim().toLowerCase();
 
+const HISTORY_RETRY_DELAY_MS = 2000;
+
+function isTemporaryHistoryFailure(error: unknown): boolean {
+  if (!axios.isAxiosError(error)) return false;
+
+  const status = error.response?.status;
+  return status !== undefined
+    ? [502, 503, 504].includes(status)
+    : ['ERR_NETWORK', 'ECONNABORTED', 'ETIMEDOUT'].includes(error.code || '');
+}
+
+function waitForHistoryRetry(signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) {
+      reject(new DOMException('History read cancelled', 'AbortError'));
+      return;
+    }
+
+    const cancelled = () => {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', cancelled);
+      reject(new DOMException('History read cancelled', 'AbortError'));
+    };
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', cancelled);
+      resolve();
+    }, HISTORY_RETRY_DELAY_MS);
+    signal.addEventListener('abort', cancelled, { once: true });
+  });
+}
+
 const unique = (values: string[]) => {
   const seen = new Set<string>();
 
@@ -59,7 +91,6 @@ const unique = (values: string[]) => {
 const suggestionStyle: React.CSSProperties = {
   background: 'none',
   border: 0,
-  padding: 0,
   color: 'inherit',
   font: 'inherit',
   textAlign: 'left',
@@ -95,6 +126,7 @@ const SearchBar: React.FC<SearchBarProps> = ({
   });
 
   const input = useRef<HTMLInputElement>(null);
+  const formAnchor = useRef<HTMLDivElement>(null);
   const options = useRef<(HTMLButtonElement | null)[]>([]);
   const focusPending = useRef(false);
   const composing = useRef(false);
@@ -108,6 +140,36 @@ const SearchBar: React.FC<SearchBarProps> = ({
   const suggestionsId = useId();
 
   const query = normalizeCitySearch(placeName);
+
+  const dismissSuggestions = useCallback(() => {
+    focusPending.current = false;
+    setShowSuggestions(false);
+    setActiveIndex(-1);
+  }, []);
+
+  useEffect(() => {
+    // Safari may blur the input before a button's click, without focusing the button.
+    // Dismiss only on a pointer interaction or an actual focus target outside the form.
+    const onOutsidePointer = (event: PointerEvent) => {
+      if (event.target instanceof Node && !formAnchor.current?.contains(event.target)) {
+        dismissSuggestions();
+      }
+    };
+    const onOutsideFocus = (event: FocusEvent) => {
+      const target = event.target;
+      if (target instanceof Element && target !== document.body && target !== document.documentElement &&
+          !formAnchor.current?.contains(target)) {
+        dismissSuggestions();
+      }
+    };
+
+    document.addEventListener('pointerdown', onOutsidePointer, true);
+    document.addEventListener('focusin', onOutsideFocus, true);
+    return () => {
+      document.removeEventListener('pointerdown', onOutsidePointer, true);
+      document.removeEventListener('focusin', onOutsideFocus, true);
+    };
+  }, [dismissSuggestions]);
 
   const resetSearch = useCallback(() => {
     selectedQuery.current = null;
@@ -163,6 +225,12 @@ const SearchBar: React.FC<SearchBarProps> = ({
     ]).slice(0, 8);
   }, [query, catalog, recentCities]);
 
+  const historyRelevant = !query || recentCities.some(city =>
+    normalizeCitySearch(city).startsWith(query)
+  );
+  const showHistoryStatus = Boolean(removalError || (historyRelevant && (historyLoading || historyError)));
+  const showDropdown = showSuggestions && (suggestions.length > 0 || showHistoryStatus);
+
   const loadHistory = useCallback(() => {
     if (pendingDeletes.current.size) {
       refreshPending.current = true;
@@ -183,14 +251,27 @@ const SearchBar: React.FC<SearchBarProps> = ({
       if (!active.current || id !== generation.current) return;
 
       try {
-        const response = await axios.get<unknown>(
-          globals.api.cacheCities,
-          {
-            params: { userId },
-            signal: controller.signal,
-            timeout: 15000,
-          }
-        );
+        await waitForBackend(controller.signal);
+        if (!active.current || id !== generation.current || controller.signal.aborted) return;
+
+        const readHistory = () => axios.get<unknown>(globals.api.cacheCities, {
+          params: { userId },
+          signal: controller.signal,
+          timeout: 15000,
+        });
+
+        // Only this read-only request may be retried, once, after a transient failure.
+        // Never replay a search or a history deletion with an uncertain outcome.
+        let response;
+        try {
+          response = await readHistory();
+        } catch (error) {
+          if (!active.current || id !== generation.current || controller.signal.aborted ||
+              !isTemporaryHistoryFailure(error)) throw error;
+          await waitForHistoryRetry(controller.signal);
+          if (!active.current || id !== generation.current || controller.signal.aborted) return;
+          response = await readHistory();
+        }
 
         if (!active.current || id !== generation.current) return;
 
@@ -273,8 +354,7 @@ const SearchBar: React.FC<SearchBarProps> = ({
 
   const closeSuggestions = () => {
     input.current?.focus();
-    setShowSuggestions(false);
-    setActiveIndex(-1);
+    dismissSuggestions();
   };
 
   const removeCity = async (city: string) => {
@@ -306,7 +386,6 @@ const SearchBar: React.FC<SearchBarProps> = ({
       );
 
       setActiveIndex(-1);
-      input.current?.focus();
     } catch {
       if (active.current) {
         setRemovalError(
@@ -330,16 +409,6 @@ const SearchBar: React.FC<SearchBarProps> = ({
   return (
     <div
       className={`search-section${isDestination ? ' search-section-destination' : ''}`}
-      onBlur={event => {
-        if (
-          !event.currentTarget.contains(
-            event.relatedTarget as Node | null
-          )
-        ) {
-          setShowSuggestions(false);
-          setActiveIndex(-1);
-        }
-      }}
     >
       <HomeNavigation
         onHome={resetSearch}
@@ -353,7 +422,17 @@ const SearchBar: React.FC<SearchBarProps> = ({
         Discover destinations, flights, hotels, attractions and more.
       </p>
 
-      <div className="search-form-anchor">
+      <div
+        className="search-form-anchor"
+        ref={formAnchor}
+        onKeyDown={event => {
+          if (event.key === 'Escape' && !event.defaultPrevented &&
+              !composing.current && !event.nativeEvent.isComposing && event.keyCode !== 229) {
+            event.preventDefault();
+            closeSuggestions();
+          }
+        }}
+      >
         <form
           className="search-bar"
           onSubmit={event => {
@@ -370,7 +449,7 @@ const SearchBar: React.FC<SearchBarProps> = ({
             value={placeName}
             maxLength={120}
             aria-label="City name"
-            aria-controls={showSuggestions ? suggestionsId : undefined}
+            aria-controls={showDropdown ? suggestionsId : undefined}
             aria-invalid={Boolean(inputError)}
             autoComplete="off"
             onChange={event => {
@@ -385,6 +464,7 @@ const SearchBar: React.FC<SearchBarProps> = ({
               setShowSuggestions(true);
               setActiveIndex(-1);
             }}
+            onClick={() => setShowSuggestions(true)}
             onCompositionStart={() => {
               composing.current = true;
             }}
@@ -427,65 +507,95 @@ const SearchBar: React.FC<SearchBarProps> = ({
           </button>
         </form>
 
-        {showSuggestions && suggestions.length > 0 && (
-          <div className="recent-cities">
-            <ul
-              id={suggestionsId}
-              aria-label="City suggestions"
-            >
-              {suggestions.map((city, index) => (
-                <li
-                  key={cityKey(city)}
-                  className={index === activeIndex ? 'active' : ''}
-                >
-                  <button
-                    type="button"
-                    ref={element => {
-                      options.current[index] = element;
-                    }}
-                    style={suggestionStyle}
-                    onFocus={() => setActiveIndex(index)}
-                    onClick={() => selectCity(city)}
-                    onKeyDown={event => {
-                      if (event.key === 'ArrowDown') {
-                        event.preventDefault();
-
-                        focusSuggestion(
-                          Math.min(index + 1, suggestions.length - 1)
-                        );
-                      } else if (event.key === 'ArrowUp') {
-                        event.preventDefault();
-
-                        if (index === 0) {
-                          input.current?.focus();
-                        } else {
-                          focusSuggestion(index - 1);
-                        }
-                      } else if (event.key === 'Escape') {
-                        event.preventDefault();
-                        closeSuggestions();
-                      }
-                    }}
+        {showDropdown && (
+          <div className="recent-cities" id={suggestionsId}>
+            {suggestions.length > 0 && (
+              <ul aria-label="City suggestions">
+                {suggestions.map((city, index) => (
+                  <li
+                    key={cityKey(city)}
+                    className={index === activeIndex ? 'active' : ''}
                   >
-                    {cityLabel(city, suggestions)}
-                  </button>
-
-                  {recentCities.some(
-                    value => cityKey(value) === cityKey(city)
-                  ) && (
                     <button
                       type="button"
-                      className="remove-btn"
-                      aria-label={`Remove ${city} from recent searches`}
-                      disabled={deleting.includes(cityKey(city))}
-                      onClick={() => removeCity(city)}
+                      ref={element => {
+                        options.current[index] = element;
+                      }}
+                      style={suggestionStyle}
+                      onFocus={() => setActiveIndex(index)}
+                      onClick={event => {
+                        if (event.detail > 0) input.current?.blur();
+                        selectCity(city);
+                      }}
+                      onKeyDown={event => {
+                        if (event.key === 'ArrowDown') {
+                          event.preventDefault();
+
+                          focusSuggestion(
+                            Math.min(index + 1, suggestions.length - 1)
+                          );
+                        } else if (event.key === 'ArrowUp') {
+                          event.preventDefault();
+
+                          if (index === 0) {
+                            input.current?.focus();
+                          } else {
+                            focusSuggestion(index - 1);
+                          }
+                        } else if (event.key === 'Escape') {
+                          event.preventDefault();
+                          closeSuggestions();
+                        }
+                      }}
                     >
-                      X
+                      {cityLabel(city, suggestions)}
                     </button>
-                  )}
-                </li>
-              ))}
-            </ul>
+
+                    {recentCities.some(
+                      value => cityKey(value) === cityKey(city)
+                    ) && (
+                      <button
+                        type="button"
+                        className="remove-btn"
+                        aria-label={`Remove ${city} from recent searches`}
+                        disabled={deleting.includes(cityKey(city))}
+                        onClick={event => {
+                          // Keep keyboard focus when the removal button disappears.
+                          // Do not reopen the mobile keyboard after a pointer tap.
+                          if (event.detail === 0) input.current?.focus();
+                          void removeCity(city);
+                        }}
+                      >
+                        X
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {showHistoryStatus && (
+              <div className="history-status">
+                <p role="status">
+                  {historyLoading
+                    ? 'Loading recent searches…'
+                    : removalError || historyError}
+                </p>
+                {!historyLoading && (
+                  <button
+                    type="button"
+                    className="history-reload-btn"
+                    disabled={deleting.length > 0}
+                    onClick={event => {
+                      if (event.detail === 0) input.current?.focus();
+                      setRemovalError('');
+                      loadHistory();
+                    }}
+                  >
+                    Reload recent searches
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -506,24 +616,6 @@ const SearchBar: React.FC<SearchBarProps> = ({
           </button>
         ))}
       </div>
-
-      {(historyError || removalError) && (
-        <div role="status">
-          <p>{historyError || removalError}</p>
-
-          <button
-            type="button"
-            className="popular-city-btn"
-            disabled={historyLoading || deleting.length > 0}
-            onClick={() => {
-              setRemovalError('');
-              loadHistory();
-            }}
-          >
-            Reload recent searches
-          </button>
-        </div>
-      )}
 
       {showSuggestions &&
         query &&
